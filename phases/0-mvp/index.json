@@ -48,7 +48,7 @@
       "status": "completed",
       "started_at": "2026-12-03T00:11:30+0900",
       "summary": "src/lib/persist.ts(라이브러리 없는 IndexedDB 래퍼: DB lockscreen-maker v1, store state(키 current)·photos(키 blobKey), 호출마다 open→트랜잭션→close, indexedDB는 호출 시점 globalThis에서 접근. saveState(selectedTextId null로 저장)→boolean, loadState(객체·deviceId 문자열·texts 배열만 검사, 값 보정은 LOAD_STATE에 맡김)→EditorState|null, savePhoto/loadPhoto(Blob 아니면 null), deletePhotosExcept(keepKey|null), createDebouncedSaver(delayMs){save,flush} — 마지막 상태만 저장, flush는 대기 중 저장을 즉시 실행(없으면 no-op). 모든 함수 throw 없음) + persist.test.ts 8개(@vitest-environment node — jsdom Blob은 structuredClone 불가, fake-indexeddb는 beforeEach마다 new IDBFactory()로 초기화, 가짜 타이머는 setTimeout/clearTimeout만).",
-      "completed_at": "2026-12-03T00:13:16+0900"
+      "completed_at": "2026-12-03T00:13:24+0900"
     },
     {
       "step": 6,
