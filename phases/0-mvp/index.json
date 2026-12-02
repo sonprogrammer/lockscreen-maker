@@ -21,7 +21,10 @@
     {
       "step": 2,
       "name": "editor-reducer",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-03T00:03:15+0900",
+      "summary": "src/lib/reducer.ts(EditorAction 9종, createInitialState(deviceId), createDefaultText(id), editorReducer — 순수·불변, clamp: scale 1~5/offset -1~1/fontSize 0.01~0.3/x·y 0~1/rotation (-180,180] 정규화/stroke.width 0~0.3, NaN은 min(rotation은 0)으로 보정. 없는 id·변화 없는 액션(같은 기기, 같은 선택, 사진 없을 때 UPDATE/REMOVE_PHOTO)은 같은 참조 반환. LOAD_STATE는 미지 deviceId→기본 기기, clamp, 없는 텍스트를 가리키는 selectedTextId→null) + src/lib/history.ts(History<T>, HistoryAction<A>, HISTORY_LIMIT=50, createHistory, withHistory, canUndo, canRedo — 같은 참조면 기록 안 함, record:false는 present만 교체·future 유지, 드래그는 첫 이동만 record:true). reducer.test.ts 18개, history.test.ts 8개.",
+      "completed_at": "2026-12-03T00:05:30+0900"
     },
     {
       "step": 3,
