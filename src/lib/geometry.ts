@@ -37,8 +37,9 @@ export function clampPhotoOffset(
   };
 }
 
+// fontFamily는 CSS font-family 목록(next/font의 style.fontFamily처럼 따옴표 포함)을 그대로 받는다
 export function fontString(layer: TextLayer, fontFamily: string, canvasH: number): string {
-  return `${layer.fontSize * canvasH}px "${fontFamily}"`;
+  return `${layer.fontSize * canvasH}px ${fontFamily}`;
 }
 
 // 텍스트 박스 크기(px, 회전 전). 줄마다 폭을 재고 줄 높이는 fontSizePx * 1.2

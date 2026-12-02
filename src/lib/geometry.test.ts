@@ -101,8 +101,10 @@ describe("clampPhotoOffset", () => {
 });
 
 describe("fontString / measureTextBox", () => {
-  it("fontString은 캔버스 높이 대비 px와 글꼴명을 쓴다", () => {
-    expect(fontString(text("a"), "Pretendard", H)).toBe('100px "Pretendard"');
+  it("fontString은 캔버스 높이 대비 px와 CSS font-family 목록을 그대로 쓴다", () => {
+    expect(fontString(text("a"), "'Gowun Dodum', 'Gowun Dodum Fallback'", H)).toBe(
+      "100px 'Gowun Dodum', 'Gowun Dodum Fallback'",
+    );
   });
 
   it("가장 긴 줄의 폭과 줄 수 * 1.2 높이를 반환한다", () => {
