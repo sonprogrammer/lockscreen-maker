@@ -72,7 +72,7 @@
       "status": "completed",
       "started_at": "2026-12-03T00:19:09+0900",
       "summary": "src/components/TopBar.tsx(select aria-label 기종·DEVICES name, 되돌리기/다시하기 인라인 SVG 아이콘 버튼(aria-label), Primary \"저장\"/exporting이면 disabled+\"저장 중…\"), PhotoPanel.tsx(sr-only file input accept image/* aria-label \"사진 선택\"을 label 버튼으로, image/* 아니면 onPhotoFile 안 부르고 role=alert 에러, 사진 있으면 위치 초기화·사진 제거+안내), TextPanel.tsx(텍스트 추가→ADD_TEXT(newId(),true), 목록 탭→SELECT_TEXT(false), 선택 텍스트 편집: 내용 textarea·글꼴 버튼(fontFamilies로 표시)·크기/회전/외곽선 두께 range·색 color·정렬·그림자/외곽선 체크박스·삭제→REMOVE_TEXT(true). 연속 입력(textarea·range·color)은 focus/pointerdown/keydown(color는 click) 후 첫 UPDATE_TEXT만 record:true, 나머지 컨트롤은 항상 true. 편집 폼은 key=selected.id), ToolTabs.tsx(photoPanel/textPanel props, role tablist/tab/tabpanel, 기본 사진 탭, 활성 패널만 렌더, key로 animate-slide-up 재생, 패널 max-h-[40vh] 스크롤). globals.css @theme에 --animate-slide-up(0.2s) keyframes 추가. 모두 default export·상태 비소유. 테스트 4파일 16개(user-event, cleanup 수동, TextPanel은 reducer를 쓰는 테스트용 Harness로 검증).",
-      "completed_at": "2026-12-02T15:21:52+0000"
+      "completed_at": "2026-12-03T00:22:02+0900"
     },
     {
       "step": 9,
