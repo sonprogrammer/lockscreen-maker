@@ -16,7 +16,7 @@
       "status": "completed",
       "started_at": "2026-12-03T00:02:02+0900",
       "summary": "src/types/editor.ts(NormRect, DeviceGuides, Device, PhotoLayer, FontId, TextLayer, EditorState — 좌표·크기 전부 정규화 0~1) + src/lib/devices.ts(DEVICES 8종 해상도별 1항목, DEFAULT_DEVICE_ID='iphone-15', getDevice(id)는 없는 id면 기본 기기, nearestDevice(w,h,dpr)는 물리 px 차이 합 최소·가로면 짧은 변을 width·0이하/NaN이면 기본 기기). 가이드는 모든 기종 공통 근사값(GUIDES 상수). devices.test.ts 7개 테스트.",
-      "completed_at": "2026-12-03T00:03:08+0900"
+      "completed_at": "2026-12-03T00:03:15+0900"
     },
     {
       "step": 2,
