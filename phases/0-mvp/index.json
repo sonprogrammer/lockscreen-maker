@@ -61,7 +61,10 @@
     {
       "step": 7,
       "name": "canvas-stage",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-03T00:15:38+0900",
+      "summary": "src/lib/gestures.ts(clientToNorm — rect 기준 정규화, 0~1 clamp 안 함(드래그 이동량용), distance, dragPhoto — offset+이동량 후 clampPhotoOffset, pinchPhoto — startScale*거리비 1~5 후 offset clamp(startDist 0이면 비율 1), dragText — 0~1 clamp) + src/components/CanvasStage.tsx(default export, props{state,photo,fontFamilies,redrawKey?,onAction(action,record)}: 부모 div(h-full w-full) ResizeObserver로 기기 비율 최대 크기, 내부 해상도=표시×dpr, renderWallpaper(showGuides:true), getContext null·ResizeObserver 없음이면 조용히 넘어감. canvas role=img aria-label '잠금화면 미리보기' class touch-none. 포인터: 1개 → hitTestText(내부 px)로 SELECT_TEXT(false) 후 UPDATE_TEXT{x,y} 또는 사진 있으면 UPDATE_PHOTO{offsetX,offsetY}, 2개 → 핀치 UPDATE_PHOTO{scale,offsetX,offsetY}(텍스트 드래그 중단), 핀치 중 손가락 하나 떼면 남은 포인터는 무시. 제스처 계산은 기기 해상도(getDevice) 기준·시작값 기준, 첫 실제 변경만 record:true(시작값과 같은 clamp된 이동은 기록 전이면 생략). 휠은 passive:false 네이티브 리스너, scale*exp(-deltaY*0.001), 300ms 안 연속이면 record:false) + gestures.test.ts 10개, CanvasStage.test.tsx 2개(jsdom에 PointerEvent 없음 → MouseEvent 기반 FakePointerEvent를 vi.stubGlobal, getContext·getBoundingClientRect spy, cleanup 수동 호출).",
+      "completed_at": "2026-12-03T00:19:00+0900"
     },
     {
       "step": 8,
