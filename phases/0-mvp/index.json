@@ -80,7 +80,7 @@
       "status": "completed",
       "started_at": "2026-12-03T00:22:02+0900",
       "summary": "src/components/Editor.tsx(default export, props{fontFamilies} — page.tsx가 app/fonts의 FONT_FAMILIES를 주입(next/font는 vitest에서 안 돌아 page.test는 ./fonts를 vi.mock). useReducer(withHistory(editorReducer)), onAction은 SELECT_TEXT를 항상 record:false. 초기화: loadState→LOAD_STATE·loadPhoto→디코딩(없거나 실패면 REMOVE_PHOTO), 없으면 nearestDevice→SET_DEVICE, 전부 record:false라 past 비어 있음. 초기화 전에는 sr-only h1만 렌더(편집이 복원 결과에 덮어써지는 경쟁 방지)하고 자동 저장도 안 함. 디코딩 이미지는 Map<blobKey,CanvasImageSource> state(undo로 이전 사진 복귀 시에도 그림). 사진 업로드는 디코딩(createImageBitmap→실패 시 <img>+object URL) 먼저 → 성공 시 savePhoto→SET_PHOTO(true)→deletePhotosExcept(key), 실패면 에러 문구·상태 불변(고아 Blob 방지로 순서 조정). createDebouncedSaver(500) + pagehide/visibilitychange(hidden)/언마운트 시 flush. 사용 글꼴 ensureFontsLoaded 후 redrawKey 증가. 내보내기 renderToPngBlob→deliverPng, 실패 시 role=alert 문구. 키보드 Cmd/Ctrl+Z·Shift+Cmd/Ctrl+Z, 입력 포커스 없을 때 Delete/Backspace→REMOVE_TEXT. 레이아웃 h-dvh+safe-area 여백, 상단 TopBar/가운데 CanvasStage(bg-black)/하단 ToolTabs, lg(matchMedia (min-width:1024px), effect에서 판단·기본 모바일)는 오른쪽 w-80 aside에 PhotoPanel·TextPanel — 패널 중복 렌더 방지로 CSS 대신 JS로 하나만 렌더. Editor.test.tsx 4개(fake-indexeddb, beforeEach new IDBFactory). 알려진 한계: 사진 교체 후 undo로 이전 사진으로 돌아간 상태가 저장되면 새로고침 시 Blob이 지워져 사진이 제거됨. 사람이 확인할 것: 실제 아이폰 Safari 핀치 줌/드래그 감, 공유 시트로 사진 앱 저장, 기종별 시계·위젯·하단 버튼 가이드 위치가 실제 잠금화면과 맞는지, PC lg 레이아웃 전환.",
-      "completed_at": "2026-12-03T00:25:12+0900"
+      "completed_at": "2026-12-03T00:25:23+0900"
     }
   ],
   "created_at": "2026-12-02T23:59:53+0900"
