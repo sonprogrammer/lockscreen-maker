@@ -7,7 +7,8 @@
       "name": "project-setup",
       "status": "completed",
       "started_at": "2026-12-02T23:59:53+0900",
-      "summary": "Next.js 15 정적 export 뼈대: package.json(lint=eslint ., test=vitest run), tsconfig(strict, @/*→src/*), next.config.ts(output export), Tailwind v4(postcss.config.mjs, globals.css), eslint.config.mjs(flat, scripts/phases/.next/out 제외), vitest.config.ts(jsdom, @ 별칭, include src/**/*.test.ts(x)) + vitest.setup.ts(jest-dom), layout.tsx(lang=ko, viewport maximumScale=1·viewportFit cover), 임시 page.tsx + page.test.tsx. src/components·lib·types는 .gitkeep만."
+      "summary": "Next.js 15 정적 export 뼈대: package.json(lint=eslint ., test=vitest run), tsconfig(strict, @/*→src/*), next.config.ts(output export), Tailwind v4(postcss.config.mjs, globals.css), eslint.config.mjs(flat, scripts/phases/.next/out 제외), vitest.config.ts(jsdom, @ 별칭, include src/**/*.test.ts(x)) + vitest.setup.ts(jest-dom), layout.tsx(lang=ko, viewport maximumScale=1·viewportFit cover), 임시 page.tsx + page.test.tsx. src/components·lib·types는 .gitkeep만.",
+      "completed_at": "2026-12-03T00:02:01+0900"
     },
     {
       "step": 1,
