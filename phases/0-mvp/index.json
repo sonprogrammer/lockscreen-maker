@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "render-engine",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-03T00:05:22+0900",
+      "summary": "src/lib/geometry.ts(PxRect, LINE_HEIGHT=1.2, photoDrawRect — cover×scale 후 가운데 기준 offset*캔버스크기 이동, clampPhotoOffset — 빈 공간 없게 ±(drawW-W)/2W 범위로 보정(reducer의 ±1 clamp와 별개, 호출 측에서 적용), fontString `${fontSize*H}px \"family\"`, measureTextBox — ctx.font 설정 후 최장 줄 폭·줄수*1.2 높이, hitTestText — 역회전 로컬 좌표로 배열 뒤쪽 우선) + src/lib/render.ts(RenderOptions{width,height,photo,fontFamilies,showGuides}, renderWallpaper — #000 채움→사진(state.photo && options.photo)→텍스트(translate/rotate, textBaseline middle, align별 x, stroke→shadow→fill)→showGuides면 가이드(rgba(255,255,255,0.12)+점선, save/restore로 dash 복원)와 선택 텍스트 #f59e0b 테두리). geometry.test.ts 13개, render.test.ts 11개(가짜 ctx).",
+      "completed_at": "2026-12-03T00:08:05+0900"
     },
     {
       "step": 4,

@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import type { FontId, PhotoLayer, TextLayer } from "@/types/editor";
+import { clampPhotoOffset, fontString, hitTestText, measureTextBox, photoDrawRect } from "./geometry";
+import { createDefaultText } from "./reducer";
+
+// jsdom에는 캔버스가 없으므로 measureText만 흉내 내는 가짜 ctx: 폭 = 글자수 * fontSizePx * 0.5
+function fakeCtx(): CanvasRenderingContext2D {
+  const ctx = {
+    font: "10px sans-serif",
+    measureText(text: string) {
+      const px = parseFloat(ctx.font);
+      return { width: text.length * px * 0.5 };
+    },
+  };
+  return ctx as unknown as CanvasRenderingContext2D;
+}
+
+const FAMILIES: Record<FontId, string> = {
+  pretendard: "Pretendard",
+  "nanum-myeongjo": "Nanum Myeongjo",
+  "nanum-pen": "Nanum Pen Script",
+  "gowun-dodum": "Gowun Dodum",
+  "black-han-sans": "Black Han Sans",
+};
+
+const W = 1000;
+const H = 2000;
+
+function photo(naturalWidth: number, naturalHeight: number, patch: Partial<PhotoLayer> = {}): PhotoLayer {
+  return { blobKey: "p", naturalWidth, naturalHeight, scale: 1, offsetX: 0, offsetY: 0, ...patch };
+}
+
+function text(id: string, patch: Partial<TextLayer> = {}): TextLayer {
+  // fontSize 0.05 * H 2000 = 100px, "abcd" → 200 x 120 박스
+  return { ...createDefaultText(id), text: "abcd", ...patch };
+}
+
+describe("photoDrawRect", () => {
+  it("가로 사진은 높이를 맞추고 가운데 정렬해 캔버스를 덮는다", () => {
+    const r = photoDrawRect(photo(4000, 3000), W, H);
+    expect(r.h).toBeCloseTo(H);
+    expect(r.w).toBeCloseTo((4000 / 3000) * H);
+    expect(r.x).toBeLessThanOrEqual(0);
+    expect(r.y).toBeCloseTo(0);
+    expect(r.x + r.w).toBeGreaterThanOrEqual(W);
+    expect(r.x + r.w / 2).toBeCloseTo(W / 2);
+  });
+
+  it("세로로 긴 사진은 너비를 맞추고 캔버스를 덮는다", () => {
+    const r = photoDrawRect(photo(1000, 4000), W, H);
+    expect(r.w).toBeCloseTo(W);
+    expect(r.h).toBeCloseTo(4000);
+    expect(r.x).toBeCloseTo(0);
+    expect(r.y).toBeLessThanOrEqual(0);
+    expect(r.y + r.h).toBeGreaterThanOrEqual(H);
+  });
+
+  it("scale 2면 크기가 2배이고 중심은 유지된다", () => {
+    const r1 = photoDrawRect(photo(4000, 3000), W, H);
+    const r2 = photoDrawRect(photo(4000, 3000, { scale: 2 }), W, H);
+    expect(r2.w).toBeCloseTo(r1.w * 2);
+    expect(r2.h).toBeCloseTo(r1.h * 2);
+    expect(r2.x + r2.w / 2).toBeCloseTo(W / 2);
+    expect(r2.y + r2.h / 2).toBeCloseTo(H / 2);
+  });
+
+  it("offset은 캔버스 크기 대비 비율로 이동한다", () => {
+    const r0 = photoDrawRect(photo(1000, 2000, { scale: 2 }), W, H);
+    const r = photoDrawRect(photo(1000, 2000, { scale: 2, offsetX: 0.1, offsetY: -0.2 }), W, H);
+    expect(r.x - r0.x).toBeCloseTo(0.1 * W);
+    expect(r.y - r0.y).toBeCloseTo(-0.2 * H);
+  });
+});
+
+describe("clampPhotoOffset", () => {
+  it("scale 1에서 비율이 같으면 offset은 0으로 줄어든다", () => {
+    const c = clampPhotoOffset(photo(1000, 2000, { offsetX: 0.5, offsetY: -0.5 }), W, H);
+    expect(c.offsetX).toBeCloseTo(0);
+    expect(c.offsetY).toBeCloseTo(0);
+  });
+
+  it("큰 offset을 빈 공간이 생기지 않는 범위로 줄인다", () => {
+    // 같은 비율, scale 2 → 허용 범위 ±0.5
+    const p = photo(1000, 2000, { scale: 2, offsetX: 1, offsetY: -1 });
+    const c = clampPhotoOffset(p, W, H);
+    expect(c).toEqual({ offsetX: 0.5, offsetY: -0.5 });
+    const r = photoDrawRect({ ...p, ...c }, W, H);
+    expect(r.x).toBeLessThanOrEqual(1e-6);
+    expect(r.y).toBeLessThanOrEqual(1e-6);
+    expect(r.x + r.w).toBeGreaterThanOrEqual(W - 1e-6);
+    expect(r.y + r.h).toBeGreaterThanOrEqual(H - 1e-6);
+    // 경계에 딱 붙는다
+    expect(r.x).toBeCloseTo(0);
+    expect(r.y + r.h).toBeCloseTo(H);
+  });
+
+  it("범위 안의 offset은 그대로 둔다", () => {
+    const p = photo(4000, 3000, { scale: 2, offsetX: 0.1, offsetY: 0.1 });
+    expect(clampPhotoOffset(p, W, H)).toEqual({ offsetX: 0.1, offsetY: 0.1 });
+  });
+});
+
+describe("fontString / measureTextBox", () => {
+  it("fontString은 캔버스 높이 대비 px와 글꼴명을 쓴다", () => {
+    expect(fontString(text("a"), "Pretendard", H)).toBe('100px "Pretendard"');
+  });
+
+  it("가장 긴 줄의 폭과 줄 수 * 1.2 높이를 반환한다", () => {
+    const box = measureTextBox(fakeCtx(), text("a", { text: "ab\nabcdef" }), "Pretendard", W, H);
+    expect(box.w).toBeCloseTo(6 * 100 * 0.5);
+    expect(box.h).toBeCloseTo(2 * 100 * 1.2);
+  });
+});
+
+describe("hitTestText", () => {
+  const ctx = fakeCtx();
+
+  it("텍스트 중심을 누르면 hit", () => {
+    expect(hitTestText(ctx, [text("a")], FAMILIES, 500, 1000, W, H)).toBe("a");
+  });
+
+  it("박스 밖이면 null", () => {
+    // 박스: 200 x 120, 중심 (500, 1000)
+    expect(hitTestText(ctx, [text("a")], FAMILIES, 650, 1000, W, H)).toBeNull();
+    expect(hitTestText(ctx, [], FAMILIES, 500, 1000, W, H)).toBeNull();
+  });
+
+  it("90도 회전하면 판정 영역도 회전한다", () => {
+    const flat = [text("a")];
+    const rotated = [text("a", { rotation: 90 })];
+    // 가로로 90px 떨어진 점: 회전 전 hit(반폭 100), 회전 후 miss(반높이 60)
+    expect(hitTestText(ctx, flat, FAMILIES, 590, 1000, W, H)).toBe("a");
+    expect(hitTestText(ctx, rotated, FAMILIES, 590, 1000, W, H)).toBeNull();
+    // 세로로 90px 떨어진 점: 회전 전 miss, 회전 후 hit
+    expect(hitTestText(ctx, flat, FAMILIES, 500, 1090, W, H)).toBeNull();
+    expect(hitTestText(ctx, rotated, FAMILIES, 500, 1090, W, H)).toBe("a");
+  });
+
+  it("겹치면 배열 마지막 텍스트가 우선", () => {
+    expect(hitTestText(ctx, [text("a"), text("b")], FAMILIES, 500, 1000, W, H)).toBe("b");
+  });
+});
