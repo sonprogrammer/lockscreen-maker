@@ -53,7 +53,10 @@
     {
       "step": 6,
       "name": "export",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-03T00:13:25+0900",
+      "summary": "src/lib/export.ts(ExportInput{state,photo,fontFamilies}, renderToPngBlob(input, createCanvas?) — getDevice(deviceId) width×height 오프스크린 캔버스(기본 document.createElement)에 사용 중 글꼴만 ensureFontsLoaded 후 renderWallpaper(showGuides:false)로 그림, getContext 실패·toBlob null이면 Error. exportFileName(deviceId)=`lockscreen-${deviceId}.png`. deliverPng(blob,fileName) — File(image/png) 만들어 canShare true면 share→'shared', AbortError→'cancelled'(다운로드 안 함), 그 외 실패·미지원은 object URL+<a download>(body에 붙여 click 후 제거, revoke는 1초 뒤 setTimeout)→'downloaded') + export.test.ts 8개(가짜 캔버스 주입, document.fonts·navigator.canShare/share·URL.createObjectURL은 테스트에서 defineProperty/assign 후 삭제).",
+      "completed_at": "2026-12-03T00:15:30+0900"
     },
     {
       "step": 7,
