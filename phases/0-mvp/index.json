@@ -40,7 +40,7 @@
       "status": "completed",
       "started_at": "2026-12-03T00:08:18+0900",
       "summary": "src/app/fonts.ts(next/font: Google 4종 subsets latin·display swap·preload false + Pretendard는 src/app/fonts/PretendardVariable.woff2 local(weight 45 920, pretendard 패키지는 복사 후 제거). FONT_FAMILIES: Record<FontId,string> = 각 style.fontFamily(\"'Gowun Dodum', 'Gowun Dodum Fallback'\"처럼 따옴표 포함 CSS 목록), fontVariableClassNames(--font-pretendard 등 variable 클래스)) + src/lib/fonts.ts(FontOption{id,label}, FONT_OPTIONS 5종, ensureFontsLoaded(families, timeoutMs=3000) — document.fonts.load(`16px ${family}`,'가A') 전부 대기, fonts 없음·reject·타임아웃 시 resolve). layout <html>에 variable 클래스, globals.css @theme inline --font-sans=Pretendard. geometry.fontString을 `${px}px ${fontFamily}`(따옴표 추가 안 함)로 변경 — fontFamilies는 CSS font-family 목록을 그대로 넘긴다. fonts.test.ts 5개.",
-      "completed_at": "2026-12-03T00:11:00+0900"
+      "completed_at": "2026-12-03T00:11:30+0900"
     },
     {
       "step": 5,
