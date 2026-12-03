@@ -32,7 +32,7 @@ interface DecodedImage {
 
 const historyReducer = withHistory(editorReducer);
 const LG_QUERY = "(min-width: 1024px)";
-const PANEL = "rounded-lg border border-neutral-800 bg-[#141414] p-4";
+const PANEL = "border-b border-[#e0e0e0] px-6 py-8";
 
 async function decodeImage(blob: Blob): Promise<DecodedImage> {
   try {
@@ -229,34 +229,36 @@ export default function Editor({ fontFamilies }: EditorProps) {
   // 초기화 전 편집이 복원 결과로 덮어써지지 않도록, 초기화가 끝난 뒤에 편집 UI를 보여준다
   if (!ready) {
     return (
-      <div className="h-dvh bg-black">
-        <h1 className="sr-only">잠금화면 만들기</h1>
+      <div className="h-dvh bg-[#f5f5f7]">
+        <h1 className="sr-only">Lockscreen-maker</h1>
       </div>
     );
   }
 
   return (
-    <div className="flex h-dvh flex-col gap-2 bg-[#0a0a0a] pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))]">
-      <h1 className="sr-only">잠금화면 만들기</h1>
-      <header className="space-y-2">
-        <TopBar
-          deviceId={state.deviceId}
-          onDeviceChange={(id) => onAction({ type: "SET_DEVICE", deviceId: id }, true)}
-          canUndo={canUndo(history)}
-          canRedo={canRedo(history)}
-          onUndo={() => dispatch({ type: "UNDO" })}
-          onRedo={() => dispatch({ type: "REDO" })}
-          onExport={() => void handleExport()}
-          exporting={exporting}
-        />
+    <div className="flex h-dvh flex-col bg-[#f5f5f7] pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
+      <header className="space-y-2 border-b border-black/8 bg-[#f5f5f7] px-3 py-2 lg:flex lg:items-center lg:gap-3 lg:space-y-0 lg:px-6">
+        <h1 className="sr-only text-[21px] font-semibold lg:not-sr-only lg:mr-auto lg:shrink-0">Lockscreen-maker</h1>
+        <div className="lg:w-[560px]">
+          <TopBar
+            deviceId={state.deviceId}
+            onDeviceChange={(id) => onAction({ type: "SET_DEVICE", deviceId: id }, true)}
+            canUndo={canUndo(history)}
+            canRedo={canRedo(history)}
+            onUndo={() => dispatch({ type: "UNDO" })}
+            onRedo={() => dispatch({ type: "REDO" })}
+            onExport={() => void handleExport()}
+            exporting={exporting}
+          />
+        </div>
         {error && (
-          <p role="alert" className="text-sm text-[#ef4444]">
+          <p role="alert" className="text-sm text-[#d70015]">
             {error}
           </p>
         )}
       </header>
-      <div className="flex min-h-0 flex-1 gap-3">
-        <main className="min-h-0 min-w-0 flex-1 bg-black">
+      <div className="flex min-h-0 flex-1">
+        <main className="min-h-0 min-w-0 flex-1 p-5 lg:p-12">
           <CanvasStage
             state={state}
             photo={photo}
@@ -266,7 +268,7 @@ export default function Editor({ fontFamilies }: EditorProps) {
           />
         </main>
         {isLg && (
-          <aside className="w-80 shrink-0 space-y-3 overflow-y-auto">
+          <aside className="w-[360px] shrink-0 overflow-y-auto border-l border-[#e0e0e0] bg-white">
             <section className={PANEL}>{photoPanel}</section>
             <section className={PANEL}>{textPanel}</section>
           </aside>

@@ -15,10 +15,10 @@ interface TextPanelProps {
 
 type Patch = Partial<Omit<TextLayer, "id">>;
 
-const LABEL = "block text-xs font-medium text-neutral-400";
-const INPUT = "w-full rounded-md border border-neutral-800 bg-neutral-900 px-3 py-2 text-white";
-const TOOL_BUTTON = "min-h-11 min-w-11 rounded-md px-3 text-sm text-neutral-300 hover:bg-neutral-800";
-const RANGE = "min-h-11 w-full accent-amber-500";
+const LABEL = "block text-sm font-semibold text-[#1d1d1f]";
+const INPUT = "w-full rounded-[18px] border border-[#e0e0e0] bg-white px-4 py-3 text-[17px] text-[#1d1d1f]";
+const TOOL_BUTTON = "min-h-11 min-w-11 rounded-full px-3 text-sm text-[#1d1d1f] active:scale-95";
+const RANGE = "min-h-11 w-full accent-[#0066cc]";
 
 const ALIGNS: { value: TextLayer["align"]; label: string }[] = [
   { value: "left", label: "왼쪽 정렬" },
@@ -53,7 +53,7 @@ export default function TextPanel({ texts, selectedTextId, fontFamilies, onActio
       <button
         type="button"
         onClick={() => onAction({ type: "ADD_TEXT", id: newId() }, true)}
-        className="min-h-11 rounded-lg bg-amber-500 px-4 font-medium text-black hover:bg-amber-400"
+        className="min-h-11 rounded-full border border-[#0066cc] px-5 text-sm text-[#0066cc] active:scale-95"
       >
         텍스트 추가
       </button>
@@ -66,8 +66,8 @@ export default function TextPanel({ texts, selectedTextId, fontFamilies, onActio
                 type="button"
                 aria-pressed={t.id === selectedTextId}
                 onClick={() => onAction({ type: "SELECT_TEXT", id: t.id }, false)}
-                className={`min-h-11 w-full truncate rounded-md border px-3 text-left text-sm text-neutral-300 ${
-                  t.id === selectedTextId ? "border-amber-500" : "border-neutral-800 hover:bg-neutral-800"
+                className={`min-h-11 w-full truncate rounded-[18px] bg-white px-4 text-left text-sm text-[#1d1d1f] ${
+                  t.id === selectedTextId ? "border-2 border-[#0071e3]" : "border border-[#e0e0e0]"
                 }`}
               >
                 {firstLine(t.text)}
@@ -103,8 +103,8 @@ export default function TextPanel({ texts, selectedTextId, fontFamilies, onActio
                   aria-pressed={selected.fontId === f.id}
                   onClick={() => update({ fontId: f.id })}
                   style={{ fontFamily: fontFamilies[f.id] }}
-                  className={`min-h-11 rounded-md border px-2 text-neutral-300 ${
-                    selected.fontId === f.id ? "border-amber-500" : "border-neutral-800 hover:bg-neutral-800"
+                  className={`min-h-11 rounded-full bg-white px-2 text-[#1d1d1f] ${
+                    selected.fontId === f.id ? "border-2 border-[#0071e3]" : "border border-[#e0e0e0]"
                   }`}
                 >
                   {f.label}
@@ -141,9 +141,9 @@ export default function TextPanel({ texts, selectedTextId, fontFamilies, onActio
               onFocus={begin}
               onClick={begin}
               onChange={(e) => update({ color: e.target.value }, true)}
-              className="h-11 w-11 rounded-md border border-neutral-800 bg-neutral-900"
+              className="h-11 w-11 rounded-full border border-[#e0e0e0] bg-white p-1"
             />
-            <div className="ml-auto flex">
+            <div className="ml-auto flex rounded-full bg-[#f5f5f7] p-[3px]">
               {ALIGNS.map((a) => (
                 <button
                   key={a.value}
@@ -151,7 +151,7 @@ export default function TextPanel({ texts, selectedTextId, fontFamilies, onActio
                   aria-label={a.label}
                   aria-pressed={selected.align === a.value}
                   onClick={() => update({ align: a.value })}
-                  className={`${TOOL_BUTTON} ${selected.align === a.value ? "text-amber-500" : ""}`}
+                  className={`${TOOL_BUTTON} ${selected.align === a.value ? "bg-white" : ""}`}
                 >
                   <AlignIcon align={a.value} />
                 </button>
@@ -176,23 +176,23 @@ export default function TextPanel({ texts, selectedTextId, fontFamilies, onActio
             />
           </div>
 
-          <label className="flex min-h-11 items-center gap-2 text-sm text-neutral-300">
+          <label className="flex min-h-11 items-center gap-2 text-[17px] text-[#1d1d1f]">
             <input
               type="checkbox"
               checked={selected.shadow}
               onChange={(e) => update({ shadow: e.target.checked })}
-              className="h-5 w-5 accent-amber-500"
+              className="h-5 w-5 accent-[#0066cc]"
             />
             그림자
           </label>
 
           <div className="space-y-2">
-            <label className="flex min-h-11 items-center gap-2 text-sm text-neutral-300">
+            <label className="flex min-h-11 items-center gap-2 text-[17px] text-[#1d1d1f]">
               <input
                 type="checkbox"
                 checked={selected.stroke.enabled}
                 onChange={(e) => update({ stroke: { ...selected.stroke, enabled: e.target.checked } })}
-                className="h-5 w-5 accent-amber-500"
+                className="h-5 w-5 accent-[#0066cc]"
               />
               외곽선
             </label>
@@ -205,7 +205,7 @@ export default function TextPanel({ texts, selectedTextId, fontFamilies, onActio
                   onFocus={begin}
                   onClick={begin}
                   onChange={(e) => update({ stroke: { ...selected.stroke, color: e.target.value } }, true)}
-                  className="h-11 w-11 shrink-0 rounded-md border border-neutral-800 bg-neutral-900"
+                  className="h-11 w-11 shrink-0 rounded-full border border-[#e0e0e0] bg-white p-1"
                 />
                 <input
                   type="range"
@@ -225,7 +225,7 @@ export default function TextPanel({ texts, selectedTextId, fontFamilies, onActio
           <button
             type="button"
             onClick={() => onAction({ type: "REMOVE_TEXT", id: selected.id }, true)}
-            className="min-h-11 text-sm text-[#ef4444]"
+            className="min-h-11 text-sm text-[#d70015]"
           >
             텍스트 삭제
           </button>

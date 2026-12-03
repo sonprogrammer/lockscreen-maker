@@ -12,7 +12,7 @@ export interface RenderOptions {
 
 const GUIDE_FILL = "rgba(255,255,255,0.12)";
 const GUIDE_STROKE = "rgba(255,255,255,0.5)";
-const SELECTION_COLOR = "#f59e0b";
+const SELECTION_COLOR = "#2997ff";
 
 // 미리보기·내보내기 공용 렌더 함수. 차이는 options.showGuides 뿐이다.
 export function renderWallpaper(ctx: CanvasRenderingContext2D, state: EditorState, options: RenderOptions): void {

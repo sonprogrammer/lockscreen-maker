@@ -42,4 +42,9 @@ describe("PhotoPanel", () => {
     setup(false);
     expect(screen.queryByRole("button", { name: "사진 제거" })).not.toBeInTheDocument();
   });
+
+  it("사진이 기기 밖으로 전송되지 않는다는 안내를 보여준다", () => {
+    setup();
+    expect(screen.getByText("사진은 이 기기 밖으로 전송되지 않아요.")).toBeInTheDocument();
+  });
 });

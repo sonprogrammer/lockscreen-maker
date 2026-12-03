@@ -17,62 +17,81 @@
 | 배경 gradient orb (blur-3xl 원형) | 모든 AI 랜딩 페이지에 있는 장식 |
 
 ## 색상
+액센트는 파랑 하나만 쓴다. 두 번째 브랜드 색을 추가하지 않는다.
+
 ### 배경
 | 용도 | 값 |
 |------|------|
-| 페이지 | #0a0a0a |
-| 패널 | #141414 |
-| 미리보기 주변 | #000000 |
+| 페이지·헤더·미리보기 주변 | #f5f5f7 |
+| 패널·하단 시트·입력 필드 | #ffffff |
+| 세그먼트 컨트롤 트랙 | #f5f5f7 |
 
 ### 텍스트
 | 용도 | 값 |
 |------|------|
-| 주 텍스트 | text-white |
-| 본문 | text-neutral-300 |
-| 보조 | text-neutral-400 |
-| 비활성 | text-neutral-500 |
+| 주 텍스트 | #1d1d1f |
+| 보조·도움말·비활성 | #6e6e73 (흰 바탕 대비 4.5:1 이상) |
+| 보조 버튼 글자 | #333333 |
 
 ### 포인트/시맨틱 색상
 | 용도 | 값 |
 |------|------|
-| 포인트 (선택 테두리, 주 버튼) | #f59e0b (amber-500) |
-| 에러 | #ef4444 |
+| 액션 (주 버튼, 링크, 슬라이더·체크박스) | #0066cc |
+| 선택 테두리, 포커스 링 | #0071e3 |
+| 미리보기 캔버스 안 선택 박스 | #2997ff (어두운 사진 위에서 보이도록) |
+| 에러 | #d70015 |
+| 경계선 | #e0e0e0 (헤더 아래는 rgba(0,0,0,0.08)) |
 | 가이드 영역 오버레이 | rgba(255,255,255,0.12) + 점선 테두리 |
+
+### 그림자
+- 그림자는 미리보기 캔버스에만 쓴다: `shadow-[3px_5px_30px_rgba(0,0,0,0.22)]`
+- 버튼, 카드, 텍스트에는 그림자를 쓰지 않는다.
 
 ## 컴포넌트
 ### 패널
 ```
-rounded-lg bg-[#141414] border border-neutral-800 p-4
+PC 오른쪽 패널: bg-white border-l border-[#e0e0e0], 섹션마다 px-6 py-8 border-b
+모바일 하단 시트: bg-white rounded-t-[18px] border-t border-[#e0e0e0]
 ```
 
 ### 버튼
 ```
-Primary: rounded-lg bg-amber-500 text-black font-medium hover:bg-amber-400 min-h-11 px-4
-Tool:    rounded-md text-neutral-300 hover:bg-neutral-800 min-h-11 min-w-11
-Text:    text-neutral-500 hover:text-neutral-300
+Primary:   rounded-full bg-[#0066cc] text-white text-[17px] min-h-11 px-5
+Secondary: rounded-full border border-[#0066cc] text-[#0066cc] text-sm min-h-11 px-5
+Utility:   rounded-[11px] border-[3px] border-[#f0f0f0] bg-[#fafafc] text-[#333333] text-sm min-h-11 px-4
+Icon:      rounded-full text-[#1d1d1f] min-h-11 min-w-11
+Chip:      rounded-full bg-white border border-[#e0e0e0] / 선택 시 border-2 border-[#0071e3]
 ```
+- 누름 상태는 모든 버튼에 `active:scale-95`.
+
+### 탭 (모바일)
+- 시트 위쪽의 세그먼트 컨트롤: 트랙 `rounded-full bg-[#f5f5f7] p-[3px]`, 선택된 탭 `bg-white border border-[#e0e0e0] font-semibold`.
 
 ### 입력 필드
 ```
-rounded-md bg-neutral-900 border border-neutral-800 px-3 py-2 text-white
+select:   rounded-full border border-black/8 bg-white pl-4 pr-11, 기본 화살표 숨기고 인라인 SVG 화살표를 right-5에
+textarea: rounded-[18px] border border-[#e0e0e0] bg-white px-4 py-3 text-[17px]
 ```
 
 ## 레이아웃
 - 모바일: 상단 바(기종 선택·undo/redo·내보내기) / 가운데 미리보기(세로 비율 유지, 화면에 꽉 차게) / 하단 도구 탭(사진·텍스트·스타일)
-- PC(lg 이상): 가운데 미리보기 + 오른쪽 도구 패널(w-80)
-- 간격: gap-2~3, 패널 내부 space-y-4
+- PC(lg 이상): 가운데 미리보기 + 오른쪽 도구 패널(w-[360px]), 헤더 왼쪽에 앱 제목
+- 간격: 미리보기 주변 p-5 (PC p-12), 패널 내부 space-y-4
 
 ## 타이포그래피
 | 용도 | 스타일 |
 |------|--------|
-| 앱 제목 | text-base font-semibold text-white |
-| 패널 라벨 | text-xs font-medium text-neutral-400 |
-| 본문 | text-sm text-neutral-300 |
+| 앱 제목 "Lockscreen-maker" (PC에서만 보임) | text-[21px] font-semibold |
+| 패널 제목 | text-[21px] font-semibold |
+| 컨트롤 라벨 | text-sm font-semibold text-[#1d1d1f] |
+| 본문 | text-[17px] |
+| 도움말 | text-sm text-[#6e6e73] |
 
 UI 글꼴은 Pretendard. 편집용 글꼴 목록은 각 항목을 해당 글꼴로 미리 보여준다.
 
 ## 애니메이션
 - 패널 열고 닫기: slide-up 0.2s
+- 버튼 누름: active:scale-95 (트랜지션 없이)
 - 그 외 모든 애니메이션 금지
 
 ## 아이콘

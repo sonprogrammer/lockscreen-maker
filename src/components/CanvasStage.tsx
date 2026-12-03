@@ -164,14 +164,14 @@ export default function CanvasStage({ state, photo, fontFamilies, redrawKey, onA
   }
 
   return (
-    <div ref={containerRef} className="flex h-full w-full items-center justify-center overflow-hidden bg-black">
+    <div ref={containerRef} className="flex h-full w-full items-center justify-center overflow-hidden">
       <canvas
         ref={canvasRef}
         role="img"
         aria-label="잠금화면 미리보기"
         width={pixelW}
         height={pixelH}
-        className="touch-none"
+        className="touch-none shadow-[3px_5px_30px_rgba(0,0,0,0.22)]"
         style={{ width: displayW, height: displayH }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}

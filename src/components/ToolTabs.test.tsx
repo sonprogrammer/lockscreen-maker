@@ -19,4 +19,11 @@ describe("ToolTabs", () => {
     await userEvent.click(screen.getByRole("tab", { name: "사진" }));
     expect(screen.getByText("사진 패널")).toBeInTheDocument();
   });
+
+  it("탭 목록이 패널보다 위에 있다", () => {
+    render(<ToolTabs photoPanel={<p>사진 패널</p>} textPanel={<p>텍스트 패널</p>} />);
+    const tablist = screen.getByRole("tablist");
+    const panel = screen.getByRole("tabpanel");
+    expect(tablist.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

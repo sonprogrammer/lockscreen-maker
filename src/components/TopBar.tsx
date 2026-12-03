@@ -14,7 +14,7 @@ interface TopBarProps {
 }
 
 const TOOL_BUTTON =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-neutral-800 disabled:text-neutral-500 disabled:hover:bg-transparent";
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-[#1d1d1f] active:scale-95 disabled:text-[#6e6e73] disabled:active:scale-100";
 
 export default function TopBar({
   deviceId,
@@ -27,19 +27,24 @@ export default function TopBar({
   exporting,
 }: TopBarProps) {
   return (
-    <div className="flex items-center gap-2">
-      <select
-        aria-label="기종"
-        value={deviceId}
-        onChange={(e) => onDeviceChange(e.target.value)}
-        className="min-h-11 min-w-0 flex-1 rounded-md border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
-      >
-        {DEVICES.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.name}
-          </option>
-        ))}
-      </select>
+    <div className="flex items-center gap-1">
+      <div className="relative min-w-0 flex-1 lg:max-w-80">
+        <select
+          aria-label="기종"
+          value={deviceId}
+          onChange={(e) => onDeviceChange(e.target.value)}
+          className="min-h-11 w-full appearance-none truncate rounded-full border border-black/8 bg-white py-2 pr-11 pl-4 text-sm text-[#1d1d1f]"
+        >
+          {DEVICES.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pointer-events-none absolute top-1/2 right-5 -translate-y-1/2 text-[#6e6e73]">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
       <button type="button" aria-label="되돌리기" disabled={!canUndo} onClick={onUndo} className={TOOL_BUTTON}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M9 14 4 9l5-5" />
@@ -56,7 +61,7 @@ export default function TopBar({
         type="button"
         disabled={exporting}
         onClick={onExport}
-        className="min-h-11 shrink-0 rounded-lg bg-amber-500 px-4 font-medium text-black hover:bg-amber-400 disabled:bg-neutral-700 disabled:text-neutral-400"
+        className="min-h-11 shrink-0 rounded-full bg-[#0066cc] px-5 text-[17px] text-white active:scale-95 disabled:bg-[#e0e0e0] disabled:text-[#6e6e73] disabled:active:scale-100"
       >
         {exporting ? "저장 중…" : "저장"}
       </button>

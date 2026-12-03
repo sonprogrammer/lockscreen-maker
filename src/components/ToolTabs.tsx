@@ -18,12 +18,8 @@ export default function ToolTabs({ photoPanel, textPanel }: ToolTabsProps) {
   const [active, setActive] = useState<Tab>("photo");
 
   return (
-    <div className="rounded-lg border border-neutral-800 bg-[#141414]">
-      {/* key로 탭 전환마다 slide-up을 다시 재생한다 */}
-      <div key={active} role="tabpanel" className="max-h-[40vh] animate-slide-up overflow-y-auto p-4">
-        {active === "photo" ? photoPanel : textPanel}
-      </div>
-      <div role="tablist" className="flex border-t border-neutral-800">
+    <div className="rounded-t-[18px] border-t border-[#e0e0e0] bg-white">
+      <div role="tablist" className="mx-4 mt-3 grid grid-cols-2 rounded-full bg-[#f5f5f7] p-[3px]">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -31,11 +27,19 @@ export default function ToolTabs({ photoPanel, textPanel }: ToolTabsProps) {
             role="tab"
             aria-selected={active === t.id}
             onClick={() => setActive(t.id)}
-            className={`min-h-11 flex-1 text-sm ${active === t.id ? "text-amber-500" : "text-neutral-400 hover:text-neutral-300"}`}
+            className={`min-h-11 rounded-full border text-sm ${
+              active === t.id
+                ? "border-[#e0e0e0] bg-white font-semibold text-[#1d1d1f]"
+                : "border-transparent text-[#6e6e73]"
+            }`}
           >
             {t.label}
           </button>
         ))}
+      </div>
+      {/* key로 탭 전환마다 slide-up을 다시 재생한다 */}
+      <div key={active} role="tabpanel" className="max-h-[40vh] animate-slide-up overflow-y-auto px-4 pt-5 pb-6">
+        {active === "photo" ? photoPanel : textPanel}
       </div>
     </div>
   );
