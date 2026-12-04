@@ -25,7 +25,7 @@ export interface PhotoLayer {
   blobKey: string; // IndexedDB 사진 Blob 키
   naturalWidth: number;
   naturalHeight: number;
-  scale: number; // 1 = 캔버스를 꽉 채우는 cover 크기, 1 이상
+  scale: number; // 1 = 캔버스를 꽉 채우는 cover 크기, PHOTO_SCALE_MIN~PHOTO_SCALE_MAX (geometry.ts)
   offsetX: number; // cover 위치 기준 중심 이동량, 캔버스 너비 대비 비율
   offsetY: number; // 캔버스 높이 대비 비율
 }
@@ -51,4 +51,5 @@ export interface EditorState {
   photo: PhotoLayer | null;
   texts: TextLayer[];
   selectedTextId: string | null;
+  backgroundColor: string; // #rrggbb, 사진이 덮지 않는 영역 색. 기본 "#000000"
 }

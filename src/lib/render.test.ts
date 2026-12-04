@@ -79,6 +79,16 @@ describe("renderWallpaper", () => {
     expect(calls[0]).toEqual({ name: "fillRect", args: [0, 0, 1000, 2000] });
   });
 
+  it("첫 채우기는 state.backgroundColor를 쓴다", () => {
+    const { ctx } = fakeCtx();
+    const fills: unknown[] = [];
+    ctx.fillRect = () => {
+      fills.push(ctx.fillStyle);
+    };
+    renderWallpaper(ctx, { ...state(), backgroundColor: "#336699" }, options({ showGuides: false }));
+    expect(fills).toEqual(["#336699"]);
+  });
+
   it("사진을 drawImage로 그린다", () => {
     const { ctx, calls } = fakeCtx();
     renderWallpaper(ctx, state(), options());
@@ -118,8 +128,109 @@ describe("renderWallpaper", () => {
 
   it("선택된 텍스트가 없으면 선택 테두리를 그리지 않는다", () => {
     const { ctx, names } = fakeCtx();
-    renderWallpaper(ctx, { ...state(), selectedTextId: null }, options());
+    // 사진이 없어야 사진 핸들도 그리지 않는다
+    renderWallpaper(ctx, { ...state(), photo: null, selectedTextId: null }, options());
     expect(names().filter((n) => n === "strokeRect")).toHaveLength(4);
+  });
+
+  describe("사진 크기 핸들", () => {
+    // 3000×4000 사진, 1000×2000 캔버스: cover 1500×2000 → 보이는 영역 = 캔버스 전체
+    // 가이드 블록(setLineDash ~ 첫 restore) 이후 호출만 본다
+    function handleCalls(calls: Call[]): Call[] {
+      const n = calls.map((c) => c.name);
+      return calls.slice(n.indexOf("restore", n.indexOf("setLineDash")) + 1);
+    }
+
+    function selectNone(): EditorState {
+      return { ...state(), selectedTextId: null };
+    }
+
+    it("텍스트 미선택 + 사진 + showGuides면 보이는 영역 테두리와 네 모서리 핸들을 그린다", () => {
+      const { ctx, calls } = fakeCtx();
+      const styles: { name: string; fill: unknown; stroke: unknown; lineWidth: number }[] = [];
+      const origStroke = ctx.strokeRect;
+      const origFill = ctx.fillRect;
+      ctx.strokeRect = (...a: [number, number, number, number]) => {
+        styles.push({ name: "strokeRect", fill: ctx.fillStyle, stroke: ctx.strokeStyle, lineWidth: ctx.lineWidth });
+        origStroke(...a);
+      };
+      ctx.fillRect = (...a: [number, number, number, number]) => {
+        styles.push({ name: "fillRect", fill: ctx.fillStyle, stroke: ctx.strokeStyle, lineWidth: ctx.lineWidth });
+        origFill(...a);
+      };
+      renderWallpaper(ctx, selectNone(), options());
+
+      const strokes = calls.filter((c) => c.name === "strokeRect");
+      // 가이드 4 + 사진 테두리 1 + 핸들 4
+      expect(strokes).toHaveLength(9);
+      expect(strokes[4].args).toEqual([0, 0, 1000, 2000]);
+      const s = 1000 * 0.035;
+      const corners = [
+        [0, 0],
+        [1000, 0],
+        [0, 2000],
+        [1000, 2000],
+      ];
+      const handleRects = strokes.slice(5).map((c) => c.args);
+      for (const [x, y] of corners) {
+        expect(handleRects).toContainEqual([x - s / 2, y - s / 2, s, s]);
+      }
+      const fills = calls.filter((c) => c.name === "fillRect").slice(5).map((c) => c.args);
+      expect(fills).toHaveLength(4);
+      for (const [x, y] of corners) {
+        expect(fills).toContainEqual([x - s / 2, y - s / 2, s, s]);
+      }
+
+      const strokeStyles = styles.filter((x) => x.name === "strokeRect").slice(4);
+      expect(strokeStyles.every((x) => x.stroke === "#2997ff")).toBe(true);
+      expect(strokeStyles[0].lineWidth).toBe(Math.max(1, 1000 * 0.004));
+      const fillStyles = styles.filter((x) => x.name === "fillRect").slice(5);
+      expect(fillStyles.every((x) => x.fill === "#ffffff")).toBe(true);
+    });
+
+    it("핸들은 가이드 다음에 그리고 save/restore로 감싼다", () => {
+      const { ctx, calls } = fakeCtx();
+      renderWallpaper(ctx, selectNone(), options());
+      const rest = handleCalls(calls);
+      expect(rest[0].name).toBe("save");
+      expect(rest[rest.length - 1].name).toBe("restore");
+      expect(rest.filter((c) => c.name === "strokeRect")).toHaveLength(5);
+    });
+
+    it("작은 사진은 그리기 영역 그대로 테두리를 그린다", () => {
+      const { ctx, calls } = fakeCtx();
+      const st = selectNone();
+      // 3000×4000, scale 0.5 → 750×1000, 가운데: x 125, y 500
+      renderWallpaper(ctx, { ...st, photo: { ...st.photo!, scale: 0.5 } }, options());
+      expect(calls.filter((c) => c.name === "strokeRect")[4].args).toEqual([125, 500, 750, 1000]);
+    });
+
+    it("내보내기(showGuides=false)에서는 그리지 않는다", () => {
+      const { ctx, names } = fakeCtx();
+      renderWallpaper(ctx, selectNone(), options({ showGuides: false }));
+      expect(names()).not.toContain("strokeRect");
+      expect(names().filter((n) => n === "fillRect")).toHaveLength(1);
+    });
+
+    it("텍스트가 선택되면 그리지 않는다", () => {
+      const { ctx, names } = fakeCtx();
+      renderWallpaper(ctx, state(), options());
+      // 가이드 4 + 선택 테두리 1
+      expect(names().filter((n) => n === "strokeRect")).toHaveLength(5);
+      expect(names().filter((n) => n === "fillRect")).toHaveLength(5);
+    });
+
+    it("state.photo나 options.photo가 없으면 그리지 않는다", () => {
+      for (const [st, opt] of [
+        [{ ...selectNone(), photo: null }, options()],
+        [selectNone(), options({ photo: null })],
+      ] as const) {
+        const { ctx, names } = fakeCtx();
+        renderWallpaper(ctx, st, opt);
+        expect(names().filter((n) => n === "strokeRect")).toHaveLength(4);
+        expect(names().filter((n) => n === "fillRect")).toHaveLength(5);
+      }
+    });
   });
 
   it("stroke.enabled면 strokeText가 fillText보다 먼저 호출된다", () => {

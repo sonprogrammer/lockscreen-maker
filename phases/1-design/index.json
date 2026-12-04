@@ -1,0 +1,56 @@
+{
+  "project": "lockscreen-maker",
+  "phase": "1-design",
+  "steps": [
+    {
+      "step": 0,
+      "name": "photo-scale-model",
+      "status": "completed",
+      "started_at": "2026-12-04T21:56:01+0900",
+      "summary": "geometry.ts에 PHOTO_SCALE_MIN(0.2)/PHOTO_SCALE_MAX(5) 상수 추가(reducer clampPhoto·gestures pinchPhoto가 import), clampPhotoOffset을 축별 ±|w-W|/2W로 변경(작은 사진은 캔버스 안에 머묾), EditorState.backgroundColor(#rrggbb, 기본 #000000)와 SET_BACKGROUND 액션(형식 오류·같은 값이면 같은 참조, 소문자 저장) 추가, LOAD_STATE는 없거나 잘못된 backgroundColor를 #000000으로 채움(persist DB 구조 불변), renderWallpaper가 state.backgroundColor로 첫 채우기. UI 미변경.",
+      "completed_at": "2026-12-04T21:58:55+0900"
+    },
+    {
+      "step": 1,
+      "name": "photo-handles",
+      "status": "completed",
+      "started_at": "2026-12-04T21:58:55+0900",
+      "summary": "geometry.ts에 PhotoCorner 타입, visiblePhotoRect(photoDrawRect∩캔버스), photoHandlePoints(보이는 영역 네 모서리 px), hitTestPhotoHandle(정사각형 반경 판정, 겹치면 가장 가까운 모서리) 추가; gestures.ts에 resizePhotoByHandle(시작 사진 중심→포인터 px 거리 비율, 내부적으로 pinchPhoto 재사용해 scale clamp·offset clamp) 추가; renderWallpaper는 showGuides && state.photo && options.photo && selectedTextId===null일 때만 가이드 다음에 #2997ff 테두리(lineWidth max(1,W*0.004))와 흰색 정사각 핸들(한 변 W*0.035)을 save/restore로 그림. 포인터 연결(step 2)은 캔버스 px 좌표로 hitTestPhotoHandle(반경은 화면 22px을 캔버스 px로 환산)·resizePhotoByHandle을 쓰고 드래그 시작 사진을 기준으로 유지할 것. RenderOptions·PhotoLayer 불변.",
+      "completed_at": "2026-12-04T22:02:21+0900"
+    },
+    {
+      "step": 2,
+      "name": "canvas-handles",
+      "status": "completed",
+      "started_at": "2026-12-04T22:02:21+0900",
+      "summary": "CanvasStage에 resize 제스처(startPhoto, 기기 px startPointer) 추가: 사진 있음+선택 텍스트 없음일 때 pointerdown에서 hitTestPhotoHandle(반경 22*device.width/rect.width)을 먼저 검사해 맞으면 SELECT_TEXT 없이 resize 시작, move는 resizePhotoByHandle 결과를 emit(첫 변경만 record:true), 두 번째 손가락은 기존대로 핀치 전환; 버튼 안 누른 마우스 hover에서 canvas.style.cursor를 nw/se=nwse-resize, ne/sw=nesw-resize, 그 외 \"\"로 직접 변경(setState 없음, 드래그 중 유지); 테스트 3개 추가(FakePointerEvent에 pointerType 추가). 사람이 확인할 것: 실제 아이폰 Safari에서 모서리 핸들이 잡기 쉬운지(사진 드래그와 충돌 없는지), PC에서 핸들 hover 시 대각선 커서 모양.",
+      "completed_at": "2026-12-04T22:03:54+0900"
+    },
+    {
+      "step": 3,
+      "name": "photo-panel",
+      "status": "completed",
+      "started_at": "2026-12-04T22:03:54+0900",
+      "summary": "PhotoPanel에 backgroundColor/onBackgroundChange props와 항상 보이는 \"배경색\" <input type=\"color\">(click/focus 후 첫 변경만 record:true) 추가, 안내 문구를 \"캔버스에서 드래그로 이동, 모서리 핸들·두 손가락·휠로 크기 조절\"로, 버튼을 \"크기·위치 초기화\"로 변경; Editor가 SET_BACKGROUND로 연결(모바일 탭·PC 패널 공용 photoPanel 노드); 테스트 2개 추가·기존 테스트 갱신.",
+      "completed_at": "2026-12-04T22:05:00+0900"
+    },
+    {
+      "step": 4,
+      "name": "open-graph",
+      "status": "completed",
+      "started_at": "2026-12-04T22:05:00+0900",
+      "summary": "src/lib/site.ts(SITE_NAME/SITE_TITLE/SITE_DESCRIPTION, getSiteUrl(env): NEXT_PUBLIC_SITE_URL(http/https만, 끝 슬래시 제거)→https://VERCEL_PROJECT_PRODUCTION_URL→http://localhost:3000)와 테스트 6개 추가; layout.tsx metadata에 metadataBase·description·applicationName·openGraph(website, ko_KR, url \"/\")·twitter(summary_large_image) 추가, viewport에 themeColor #f5f5f7; src/app/opengraph-image.tsx(force-static, 1200×630 PNG, #f5f5f7 배경, 라틴 제목·부제 + 그림자 있는 검은 휴대폰에 9:41과 #0066cc 막대) → out/opengraph-image 생성, og:image/twitter:image 메타 확인. 참고: satori 기본 글꼴은 Regular뿐이라 제목이 굵게 나오지 않고, 내보낸 파일에 확장자가 없음. 사람이 할 것: Vercel 배포 후 카카오톡·슬랙 등에 링크를 붙여 미리보기(이미지 Content-Type 포함) 확인, 커스텀 도메인이면 NEXT_PUBLIC_SITE_URL 설정.",
+      "completed_at": "2026-12-04T22:06:28+0900"
+    },
+    {
+      "step": 5,
+      "name": "app-icons",
+      "status": "completed",
+      "started_at": "2026-12-04T22:06:28+0900",
+      "summary": "src/app/icon.svg(32×32 viewBox, #0066cc 둥근 사각 rx7 + 흰 휴대폰 윤곽 stroke 2.5 + 위쪽 흰 막대)와 src/app/apple-icon.tsx(force-static, 180×180 PNG, 꽉 찬 #0066cc 정사각 + 같은 휴대폰 모티프, 글자 없음) 추가 → out/icon.svg·out/apple-icon 생성, out/index.html에 rel=\"icon\"(image/svg+xml)·rel=\"apple-touch-icon\"(180x180) 자동 삽입 확인; layout.tsx metadata에 appleWebApp{title: SITE_NAME, capable, statusBarStyle \"default\"} 추가(apple-mobile-web-app-title 메타 확인), metadata.icons 미사용. 사람이 확인할 것: 브라우저 탭 파비콘이 16px에서 알아보이는지, 아이폰 Safari \"홈 화면에 추가\" 아이콘 모양·이름.",
+      "completed_at": "2026-12-04T22:07:27+0900"
+    }
+  ],
+  "created_at": "2026-12-04T21:56:01+0900",
+  "completed_at": "2026-12-04T22:07:27+0900"
+}

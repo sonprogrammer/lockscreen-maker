@@ -5,8 +5,8 @@ MVP 속도 우선. 외부 의존성 최소화. 사용자 사진은 기기 밖으
 
 ---
 
-### ADR-001: Next.js 정적 export + Vercel
-**결정**: Next.js 15 App Router를 `output: 'export'`로 정적 사이트로 빌드하고 Vercel에 배포한다.
+### ADR-001: Next.js 정적 export + Cloudflare
+**결정**: Next.js 15 App Router를 `output: 'export'`로 정적 사이트로 빌드하고 Cloudflare에 배포한다. 응답 헤더는 `public/_headers`로, 사이트 주소(OG `metadataBase`)는 `src/lib/site.ts`의 `DEFAULT_SITE_URL`(workers.dev 주소)이고, 도메인을 바꾸면 빌드 환경변수 `NEXT_PUBLIC_SITE_URL`로 덮어쓴다. 정적 자산 전용 Worker라 대시보드 런타임 변수는 쓸 수 없다.
 **이유**: 서버 로직이 필요 없고, 익숙한 스택으로 빠르게 만들 수 있다. 정적 파일이라 어디든 배포 가능하다.
 **트레이드오프**: 서버 기능(API 라우트, SSR 데이터)을 쓰지 않는다. 나중에 계정·공유 기능을 넣으려면 구성을 바꿔야 한다.
 

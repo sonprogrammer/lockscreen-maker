@@ -1,6 +1,6 @@
 import type { EditorState, FontId, NormRect, TextLayer } from "@/types/editor";
 import { getDevice } from "./devices";
-import { LINE_HEIGHT, measureTextBox, photoDrawRect } from "./geometry";
+import { LINE_HEIGHT, measureTextBox, photoDrawRect, photoHandlePoints, visiblePhotoRect } from "./geometry";
 
 export interface RenderOptions {
   width: number; // 캔버스 px
@@ -18,7 +18,7 @@ const SELECTION_COLOR = "#2997ff";
 export function renderWallpaper(ctx: CanvasRenderingContext2D, state: EditorState, options: RenderOptions): void {
   const { width: W, height: H } = options;
 
-  ctx.fillStyle = "#000000";
+  ctx.fillStyle = state.backgroundColor;
   ctx.fillRect(0, 0, W, H);
 
   if (state.photo && options.photo) {
@@ -45,6 +45,22 @@ export function renderWallpaper(ctx: CanvasRenderingContext2D, state: EditorStat
     ctx.strokeRect(r.x, r.y, r.w, r.h);
   }
   ctx.restore();
+
+  // 사진 크기 핸들: 텍스트가 선택되지 않았을 때만 (선택 박스와 겹치지 않게)
+  if (state.photo && options.photo && state.selectedTextId === null) {
+    const v = visiblePhotoRect(state.photo, W, H);
+    const size = W * 0.035;
+    ctx.save();
+    ctx.strokeStyle = SELECTION_COLOR;
+    ctx.lineWidth = Math.max(1, W * 0.004);
+    ctx.strokeRect(v.x, v.y, v.w, v.h);
+    ctx.fillStyle = "#ffffff";
+    for (const p of Object.values(photoHandlePoints(state.photo, W, H))) {
+      ctx.fillRect(p.x - size / 2, p.y - size / 2, size, size);
+      ctx.strokeRect(p.x - size / 2, p.y - size / 2, size, size);
+    }
+    ctx.restore();
+  }
 
   const selected = state.texts.find((t) => t.id === state.selectedTextId);
   if (selected) {

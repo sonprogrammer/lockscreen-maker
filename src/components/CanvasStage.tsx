@@ -5,8 +5,16 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { EditorState, FontId, PhotoLayer } from "@/types/editor";
 import type { EditorAction } from "@/lib/reducer";
 import { getDevice } from "@/lib/devices";
-import { hitTestText } from "@/lib/geometry";
-import { clientToNorm, distance, dragPhoto, dragText, pinchPhoto } from "@/lib/gestures";
+import { hitTestPhotoHandle, hitTestText } from "@/lib/geometry";
+import type { PhotoCorner } from "@/lib/geometry";
+import {
+  clientToNorm,
+  distance,
+  dragPhoto,
+  dragText,
+  pinchPhoto,
+  resizePhotoByHandle,
+} from "@/lib/gestures";
 import { renderWallpaper } from "@/lib/render";
 
 interface CanvasStageProps {
@@ -27,9 +35,18 @@ type Gesture =
   | { kind: "none" }
   | { kind: "text"; id: string; startX: number; startY: number; startPointer: Point }
   | { kind: "photo"; startPhoto: PhotoLayer; startPointer: Point }
-  | { kind: "pinch"; startPhoto: PhotoLayer; startDist: number };
+  | { kind: "pinch"; startPhoto: PhotoLayer; startDist: number }
+  | { kind: "resize"; startPhoto: PhotoLayer; startPointer: Point /* 기기 px */ };
 
 const WHEEL_MERGE_MS = 300;
+const HANDLE_HIT_CSS_PX = 22; // 44px 터치 영역의 절반
+
+const HANDLE_CURSOR: Record<PhotoCorner, string> = {
+  nw: "nwse-resize",
+  se: "nwse-resize",
+  ne: "nesw-resize",
+  sw: "nesw-resize",
+};
 
 export default function CanvasStage({ state, photo, fontFamilies, redrawKey, onAction }: CanvasStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -84,8 +101,26 @@ export default function CanvasStage({ state, photo, fontFamilies, redrawKey, onA
     return () => canvas.removeEventListener("wheel", onWheel);
   }, [state.photo, device.width, device.height, onAction]);
 
+  function toDevicePx(rect: DOMRect, p: Point): Point {
+    const norm = clientToNorm(p.x, p.y, rect);
+    return { x: norm.x * device.width, y: norm.y * device.height };
+  }
+
+  // 핸들이 보이는 상태(사진 있음 + 선택 텍스트 없음)에서만 판정한다
+  function hitHandle(rect: DOMRect, devicePx: Point): PhotoCorner | null {
+    if (!state.photo || state.selectedTextId !== null || rect.width === 0) return null;
+    const radiusPx = (HANDLE_HIT_CSS_PX * device.width) / rect.width;
+    return hitTestPhotoHandle(state.photo, devicePx.x, devicePx.y, radiusPx, device.width, device.height);
+  }
+
   function startSinglePointer(canvas: HTMLCanvasElement, p: Point) {
-    const norm = clientToNorm(p.x, p.y, canvas.getBoundingClientRect());
+    const rect = canvas.getBoundingClientRect();
+    const devicePx = toDevicePx(rect, p);
+    if (state.photo && hitHandle(rect, devicePx)) {
+      gesture.current = { kind: "resize", startPhoto: state.photo, startPointer: devicePx };
+      return;
+    }
+    const norm = clientToNorm(p.x, p.y, rect);
     const ctx = canvas.getContext("2d");
     const hitId = ctx
       ? hitTestText(ctx, state.texts, fontFamilies, norm.x * pixelW, norm.y * pixelH, pixelW, pixelH)
@@ -126,7 +161,16 @@ export default function CanvasStage({ state, photo, fontFamilies, redrawKey, onA
   }
 
   function handlePointerMove(e: ReactPointerEvent<HTMLCanvasElement>) {
-    if (!pointers.current.has(e.pointerId)) return;
+    if (!pointers.current.has(e.pointerId)) {
+      // 버튼을 누르지 않은 마우스 hover: 리렌더 없이 DOM style로 커서만 바꾼다
+      if (e.pointerType === "mouse") {
+        const canvas = e.currentTarget;
+        const rect = canvas.getBoundingClientRect();
+        const corner = hitHandle(rect, toDevicePx(rect, { x: e.clientX, y: e.clientY }));
+        canvas.style.cursor = corner ? HANDLE_CURSOR[corner] : "";
+      }
+      return;
+    }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture.current;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -145,6 +189,15 @@ export default function CanvasStage({ state, photo, fontFamilies, redrawKey, onA
           p.offsetX === g.startPhoto.offsetX && p.offsetY === g.startPhoto.offsetY,
         );
       }
+    } else if (g.kind === "resize") {
+      const current = toDevicePx(rect, { x: e.clientX, y: e.clientY });
+      const p = resizePhotoByHandle(g.startPhoto, g.startPointer, current, device.width, device.height);
+      emit(
+        { type: "UPDATE_PHOTO", patch: p },
+        p.scale === g.startPhoto.scale &&
+          p.offsetX === g.startPhoto.offsetX &&
+          p.offsetY === g.startPhoto.offsetY,
+      );
     } else if (g.kind === "pinch") {
       const [a, b] = [...pointers.current.values()];
       const p = pinchPhoto(g.startPhoto, g.startDist, distance(a, b), device.width, device.height);

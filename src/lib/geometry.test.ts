@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { FontId, PhotoLayer, TextLayer } from "@/types/editor";
-import { clampPhotoOffset, fontString, hitTestText, measureTextBox, photoDrawRect } from "./geometry";
+import {
+  PHOTO_SCALE_MAX,
+  PHOTO_SCALE_MIN,
+  clampPhotoOffset,
+  fontString,
+  hitTestText,
+  hitTestPhotoHandle,
+  measureTextBox,
+  photoDrawRect,
+  photoHandlePoints,
+  visiblePhotoRect,
+} from "./geometry";
 import { createDefaultText } from "./reducer";
 
 // jsdom에는 캔버스가 없으므로 measureText만 흉내 내는 가짜 ctx: 폭 = 글자수 * fontSizePx * 0.5
@@ -97,6 +108,97 @@ describe("clampPhotoOffset", () => {
   it("범위 안의 offset은 그대로 둔다", () => {
     const p = photo(4000, 3000, { scale: 2, offsetX: 0.1, offsetY: 0.1 });
     expect(clampPhotoOffset(p, W, H)).toEqual({ offsetX: 0.1, offsetY: 0.1 });
+  });
+
+  it("캔버스보다 작은 사진은 캔버스 밖으로 나가지 않는 범위로 줄인다", () => {
+    // 같은 비율, scale 0.5 → 사진 500x1000, 허용 범위 ±0.25
+    const p = photo(1000, 2000, { scale: 0.5, offsetX: 1, offsetY: -1 });
+    const c = clampPhotoOffset(p, W, H);
+    expect(c.offsetX).toBeCloseTo(0.25);
+    expect(c.offsetY).toBeCloseTo(-0.25);
+    const r = photoDrawRect({ ...p, ...c }, W, H);
+    expect(r.x + r.w).toBeCloseTo(W);
+    expect(r.y).toBeCloseTo(0);
+  });
+
+  it("작은 사진의 범위 안 offset은 그대로 둔다", () => {
+    const p = photo(1000, 2000, { scale: 0.5, offsetX: 0.1, offsetY: -0.2 });
+    expect(clampPhotoOffset(p, W, H)).toEqual({ offsetX: 0.1, offsetY: -0.2 });
+  });
+
+  it("축마다 독립적으로 보정한다: 가로는 크고 세로는 작은 사진", () => {
+    // 4000x3000 가로 사진, cover 높이 2000 → scale 0.5면 1333x1000
+    // 가로: 캔버스보다 큼 → ±(1333-1000)/2000, 세로: 작음 → ±(2000-1000)/4000 = ±0.25
+    const p = photo(4000, 3000, { scale: 0.5, offsetX: 1, offsetY: 1 });
+    const c = clampPhotoOffset(p, W, H);
+    expect(c.offsetX).toBeCloseTo((4000 / 3000) * 1000 / 2000 - 0.5);
+    expect(c.offsetY).toBeCloseTo(0.25);
+  });
+});
+
+describe("PHOTO_SCALE_MIN / PHOTO_SCALE_MAX", () => {
+  it("scale 범위는 0.2~5", () => {
+    expect(PHOTO_SCALE_MIN).toBe(0.2);
+    expect(PHOTO_SCALE_MAX).toBe(5);
+  });
+});
+
+describe("visiblePhotoRect", () => {
+  it("캔버스보다 큰 사진은 캔버스 영역으로 잘린다", () => {
+    // 정사각형 cover → 2000×2000, x -500~1500
+    expect(visiblePhotoRect(photo(500, 500), W, H)).toEqual({ x: 0, y: 0, w: W, h: H });
+  });
+
+  it("캔버스 안의 작은 사진은 그리기 영역 그대로", () => {
+    // scale 0.25 → 500×500, 가운데
+    expect(visiblePhotoRect(photo(500, 500, { scale: 0.25 }), W, H)).toEqual({ x: 250, y: 750, w: 500, h: 500 });
+  });
+
+  it("한 축만 넘치면 그 축만 잘린다", () => {
+    // scale 0.75 → 1500×1500, offsetY 0.1 → y 250+200=450
+    const r = visiblePhotoRect(photo(500, 500, { scale: 0.75, offsetY: 0.1 }), W, H);
+    expect(r).toEqual({ x: 0, y: 450, w: W, h: 1500 });
+  });
+});
+
+describe("photoHandlePoints", () => {
+  it("보이는 영역의 네 모서리", () => {
+    expect(photoHandlePoints(photo(500, 500, { scale: 0.25 }), W, H)).toEqual({
+      nw: { x: 250, y: 750 },
+      ne: { x: 750, y: 750 },
+      sw: { x: 250, y: 1250 },
+      se: { x: 750, y: 1250 },
+    });
+  });
+
+  it("큰 사진은 캔버스 모서리", () => {
+    expect(photoHandlePoints(photo(500, 500), W, H).se).toEqual({ x: W, y: H });
+  });
+});
+
+describe("hitTestPhotoHandle", () => {
+  const small = photo(500, 500, { scale: 0.25 }); // 250~750 × 750~1250
+
+  it("핸들 반경 안이면 그 모서리", () => {
+    expect(hitTestPhotoHandle(small, 260, 740, 30, W, H)).toBe("nw");
+    expect(hitTestPhotoHandle(small, 780, 1280, 30, W, H)).toBe("se");
+    expect(hitTestPhotoHandle(small, 750, 750, 30, W, H)).toBe("ne");
+  });
+
+  it("정사각형 경계(|dx|,|dy| = radius)까지 포함한다", () => {
+    expect(hitTestPhotoHandle(small, 280, 1280, 30, W, H)).toBe("sw");
+  });
+
+  it("반경 밖이면 null", () => {
+    expect(hitTestPhotoHandle(small, 500, 1000, 30, W, H)).toBeNull();
+    expect(hitTestPhotoHandle(small, 281, 750, 30, W, H)).toBeNull();
+  });
+
+  it("핸들이 겹치면 가장 가까운 것", () => {
+    // scale 0.02 → 40×40: 480~520 × 980~1020
+    const tiny = photo(500, 500, { scale: 0.02 });
+    expect(hitTestPhotoHandle(tiny, 515, 1015, 50, W, H)).toBe("se");
+    expect(hitTestPhotoHandle(tiny, 483, 985, 50, W, H)).toBe("nw");
   });
 });
 

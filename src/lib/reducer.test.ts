@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EditorState, PhotoLayer, TextLayer } from "@/types/editor";
 import { DEFAULT_DEVICE_ID } from "./devices";
+import { PHOTO_SCALE_MAX, PHOTO_SCALE_MIN } from "./geometry";
 import { createDefaultText, createInitialState, editorReducer } from "./reducer";
 
 function deepFreeze<T>(obj: T): T {
@@ -40,6 +41,7 @@ describe("createInitialState / createDefaultText", () => {
       photo: null,
       texts: [],
       selectedTextId: null,
+      backgroundColor: "#000000",
     });
   });
 
@@ -92,7 +94,10 @@ describe("사진 액션", () => {
     expect(
       editorReducer(s, { type: "UPDATE_PHOTO", patch: { scale: 9, offsetX: -3, offsetY: 3 } }).photo,
     ).toMatchObject({ scale: 5, offsetX: -1, offsetY: 1 });
-    expect(editorReducer(s, { type: "UPDATE_PHOTO", patch: { scale: 0.2 } }).photo?.scale).toBe(1);
+    expect(editorReducer(s, { type: "UPDATE_PHOTO", patch: { scale: 0.5 } }).photo?.scale).toBe(0.5);
+    expect(editorReducer(s, { type: "UPDATE_PHOTO", patch: { scale: 0.05 } }).photo?.scale).toBe(PHOTO_SCALE_MIN);
+    expect(editorReducer(s, { type: "UPDATE_PHOTO", patch: { scale: 99 } }).photo?.scale).toBe(PHOTO_SCALE_MAX);
+    expect(editorReducer(s, { type: "UPDATE_PHOTO", patch: { scale: NaN } }).photo?.scale).toBe(PHOTO_SCALE_MIN);
   });
 
   it("사진이 없으면 UPDATE_PHOTO·REMOVE_PHOTO는 같은 참조", () => {
@@ -103,6 +108,21 @@ describe("사진 액션", () => {
 
   it("REMOVE_PHOTO는 사진을 지운다", () => {
     expect(editorReducer(stateWithText(), { type: "REMOVE_PHOTO" }).photo).toBeNull();
+  });
+});
+
+describe("SET_BACKGROUND", () => {
+  it("#rrggbb 색을 소문자로 저장한다", () => {
+    const s = stateWithText();
+    expect(editorReducer(s, { type: "SET_BACKGROUND", color: "#FF8800" }).backgroundColor).toBe("#ff8800");
+  });
+
+  it("형식이 틀리거나 같은 색이면 같은 참조", () => {
+    const s = stateWithText();
+    for (const color of ["red", "#fff", "#12345g", "ff8800", "#ff88001", ""]) {
+      expect(editorReducer(s, { type: "SET_BACKGROUND", color })).toBe(s);
+    }
+    expect(editorReducer(s, { type: "SET_BACKGROUND", color: "#000000" })).toBe(s);
   });
 });
 
@@ -180,6 +200,7 @@ describe("LOAD_STATE", () => {
       photo: { ...photo, scale: 10, offsetX: 2, offsetY: -2 },
       texts: [{ ...createDefaultText("x"), fontSize: 5, x: -1, y: 2, rotation: 270, stroke: { enabled: true, color: "#000000", width: 9 } }],
       selectedTextId: "x",
+      backgroundColor: "#AABBCC",
     });
     const next = editorReducer(stateWithText(), { type: "LOAD_STATE", state: loaded });
     expect(next.deviceId).toBe(DEFAULT_DEVICE_ID);
@@ -187,6 +208,23 @@ describe("LOAD_STATE", () => {
     expect(next.texts[0]).toMatchObject({ fontSize: 0.3, x: 0, y: 1, rotation: -90 });
     expect(next.texts[0].stroke.width).toBe(0.3);
     expect(next.selectedTextId).toBe("x");
+    expect(next.backgroundColor).toBe("#aabbcc");
+  });
+
+  it("backgroundColor가 없거나(예전 저장 상태) 형식이 틀리면 #000000", () => {
+    // 예전 버전 저장 상태: backgroundColor 필드가 없다
+    const legacy: Partial<EditorState> = { ...stateWithText() };
+    delete legacy.backgroundColor;
+    const missing = editorReducer(stateWithText(), {
+      type: "LOAD_STATE",
+      state: deepFreeze(legacy) as unknown as EditorState,
+    });
+    expect(missing.backgroundColor).toBe("#000000");
+    const bad = editorReducer(stateWithText(), {
+      type: "LOAD_STATE",
+      state: deepFreeze({ ...stateWithText(), backgroundColor: "red" }),
+    });
+    expect(bad.backgroundColor).toBe("#000000");
   });
 
   it("정상 state는 그대로 불러온다", () => {

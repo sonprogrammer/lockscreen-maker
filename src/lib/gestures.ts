@@ -1,5 +1,5 @@
 import type { PhotoLayer } from "@/types/editor";
-import { clampPhotoOffset } from "./geometry";
+import { PHOTO_SCALE_MAX, PHOTO_SCALE_MIN, clampPhotoOffset, photoDrawRect } from "./geometry";
 
 interface Point {
   x: number;
@@ -42,8 +42,22 @@ export function pinchPhoto(
   canvasH: number,
 ): Pick<PhotoLayer, "scale" | "offsetX" | "offsetY"> {
   const ratio = startDist > 0 ? currentDist / startDist : 1;
-  const scale = clamp(startPhoto.scale * ratio, 1, 5);
+  const scale = clamp(startPhoto.scale * ratio, PHOTO_SCALE_MIN, PHOTO_SCALE_MAX);
   return { scale, ...clampPhotoOffset({ ...startPhoto, scale }, canvasW, canvasH) };
+}
+
+// 핸들 드래그로 크기 조절. 좌표는 모두 캔버스 px(기기 해상도).
+// 시작 사진의 중심 → 포인터 거리 비율로 scale을 바꾼다(핀치와 같은 방식). 정규화 좌표로 재면 가로·세로 감도가 달라진다.
+export function resizePhotoByHandle(
+  startPhoto: PhotoLayer,
+  startPointer: Point,
+  currentPointer: Point,
+  canvasW: number,
+  canvasH: number,
+): Pick<PhotoLayer, "scale" | "offsetX" | "offsetY"> {
+  const r = photoDrawRect(startPhoto, canvasW, canvasH);
+  const center = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+  return pinchPhoto(startPhoto, distance(center, startPointer), distance(center, currentPointer), canvasW, canvasH);
 }
 
 export function dragText(startX: number, startY: number, dx: number, dy: number): Point {
