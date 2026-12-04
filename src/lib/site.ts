@@ -13,16 +13,12 @@ function parseHttpUrl(value: string | undefined): URL | null {
   }
 }
 
+// Cloudflare Workers 배포 주소. 정적 자산 전용 Worker라 대시보드에서 변수를 넣을 수 없어 코드에 둔다.
+export const DEFAULT_SITE_URL = "https://lockscreen-maker.ods04138.workers.dev";
+
 // metadataBase용 사이트 URL. 우선순위:
-// 1) env.NEXT_PUBLIC_SITE_URL (끝 슬래시 제거, 형식이 잘못되면 다음으로)
-// 2) env.VERCEL_PROJECT_PRODUCTION_URL → `https://${값}` (Vercel 시스템 변수, 프로토콜 없음)
-// 3) "http://localhost:3000"
+// 1) env.NEXT_PUBLIC_SITE_URL (도메인을 바꿀 때 빌드 환경변수로 덮어쓴다. 끝 슬래시 제거, 형식이 잘못되면 무시)
+// 2) DEFAULT_SITE_URL
 export function getSiteUrl(env: Record<string, string | undefined>): URL {
-  return (
-    parseHttpUrl(env.NEXT_PUBLIC_SITE_URL) ??
-    (env.VERCEL_PROJECT_PRODUCTION_URL
-      ? parseHttpUrl(`https://${env.VERCEL_PROJECT_PRODUCTION_URL}`)
-      : null) ??
-    new URL("http://localhost:3000")
-  );
+  return parseHttpUrl(env.NEXT_PUBLIC_SITE_URL) ?? new URL(DEFAULT_SITE_URL);
 }
