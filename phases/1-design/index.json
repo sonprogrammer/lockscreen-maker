@@ -40,7 +40,7 @@
       "status": "completed",
       "started_at": "2026-12-04T22:05:00+0900",
       "summary": "src/lib/site.ts(SITE_NAME/SITE_TITLE/SITE_DESCRIPTION, getSiteUrl(env): NEXT_PUBLIC_SITE_URL(http/https만, 끝 슬래시 제거)→https://VERCEL_PROJECT_PRODUCTION_URL→http://localhost:3000)와 테스트 6개 추가; layout.tsx metadata에 metadataBase·description·applicationName·openGraph(website, ko_KR, url \"/\")·twitter(summary_large_image) 추가, viewport에 themeColor #f5f5f7; src/app/opengraph-image.tsx(force-static, 1200×630 PNG, #f5f5f7 배경, 라틴 제목·부제 + 그림자 있는 검은 휴대폰에 9:41과 #0066cc 막대) → out/opengraph-image 생성, og:image/twitter:image 메타 확인. 참고: satori 기본 글꼴은 Regular뿐이라 제목이 굵게 나오지 않고, 내보낸 파일에 확장자가 없음. 사람이 할 것: Vercel 배포 후 카카오톡·슬랙 등에 링크를 붙여 미리보기(이미지 Content-Type 포함) 확인, 커스텀 도메인이면 NEXT_PUBLIC_SITE_URL 설정.",
-      "completed_at": "2026-12-04T22:07:00+0900"
+      "completed_at": "2026-12-04T22:06:28+0900"
     },
     {
       "step": 5,
