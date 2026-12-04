@@ -24,7 +24,7 @@
       "status": "completed",
       "started_at": "2026-12-04T22:02:21+0900",
       "summary": "CanvasStage에 resize 제스처(startPhoto, 기기 px startPointer) 추가: 사진 있음+선택 텍스트 없음일 때 pointerdown에서 hitTestPhotoHandle(반경 22*device.width/rect.width)을 먼저 검사해 맞으면 SELECT_TEXT 없이 resize 시작, move는 resizePhotoByHandle 결과를 emit(첫 변경만 record:true), 두 번째 손가락은 기존대로 핀치 전환; 버튼 안 누른 마우스 hover에서 canvas.style.cursor를 nw/se=nwse-resize, ne/sw=nesw-resize, 그 외 \"\"로 직접 변경(setState 없음, 드래그 중 유지); 테스트 3개 추가(FakePointerEvent에 pointerType 추가). 사람이 확인할 것: 실제 아이폰 Safari에서 모서리 핸들이 잡기 쉬운지(사진 드래그와 충돌 없는지), PC에서 핸들 hover 시 대각선 커서 모양.",
-      "completed_at": "2026-12-04T22:03:43+0900"
+      "completed_at": "2026-12-04T22:03:54+0900"
     },
     {
       "step": 3,
