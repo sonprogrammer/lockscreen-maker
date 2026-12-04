@@ -1,5 +1,6 @@
 import type { EditorState, PhotoLayer, TextLayer } from "@/types/editor";
 import { DEFAULT_DEVICE_ID, DEVICES } from "./devices";
+import { PHOTO_SCALE_MAX, PHOTO_SCALE_MIN } from "./geometry";
 
 export type EditorAction =
   | { type: "SET_DEVICE"; deviceId: string }
@@ -10,10 +11,18 @@ export type EditorAction =
   | { type: "UPDATE_TEXT"; id: string; patch: Partial<Omit<TextLayer, "id">> }
   | { type: "REMOVE_TEXT"; id: string } // 선택돼 있었으면 선택 해제
   | { type: "SELECT_TEXT"; id: string | null }
+  | { type: "SET_BACKGROUND"; color: string } // #rrggbb만 허용, 소문자로 저장
   | { type: "LOAD_STATE"; state: EditorState };
 
+const DEFAULT_BACKGROUND = "#000000";
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+function isHexColor(v: unknown): v is string {
+  return typeof v === "string" && HEX_COLOR.test(v);
+}
+
 export function createInitialState(deviceId: string): EditorState {
-  return { deviceId, photo: null, texts: [], selectedTextId: null };
+  return { deviceId, photo: null, texts: [], selectedTextId: null, backgroundColor: DEFAULT_BACKGROUND };
 }
 
 export function createDefaultText(id: string): TextLayer {
@@ -45,7 +54,7 @@ function normalizeRotation(deg: number): number {
 }
 
 function clampPhoto(p: PhotoLayer): PhotoLayer {
-  return { ...p, scale: clamp(p.scale, 1, 5), offsetX: clamp(p.offsetX, -1, 1), offsetY: clamp(p.offsetY, -1, 1) };
+  return { ...p, scale: clamp(p.scale, PHOTO_SCALE_MIN, PHOTO_SCALE_MAX), offsetX: clamp(p.offsetX, -1, 1), offsetY: clamp(p.offsetY, -1, 1) };
 }
 
 function clampText(t: TextLayer): TextLayer {
@@ -103,6 +112,13 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (action.id !== null && !hasText(state, action.id)) return state;
       return { ...state, selectedTextId: action.id };
 
+    case "SET_BACKGROUND": {
+      if (!isHexColor(action.color)) return state;
+      const color = action.color.toLowerCase();
+      if (color === state.backgroundColor) return state;
+      return { ...state, backgroundColor: color };
+    }
+
     case "LOAD_STATE": {
       const s = action.state;
       const texts = s.texts.map(clampText);
@@ -111,6 +127,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         photo: s.photo ? clampPhoto(s.photo) : null,
         texts,
         selectedTextId: texts.some((t) => t.id === s.selectedTextId) ? s.selectedTextId : null,
+        // 예전 버전에서 저장한 상태에는 backgroundColor가 없다
+        backgroundColor: isHexColor(s.backgroundColor) ? s.backgroundColor.toLowerCase() : DEFAULT_BACKGROUND,
       };
     }
   }

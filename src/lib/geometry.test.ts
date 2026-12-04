@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { FontId, PhotoLayer, TextLayer } from "@/types/editor";
-import { clampPhotoOffset, fontString, hitTestText, measureTextBox, photoDrawRect } from "./geometry";
+import {
+  PHOTO_SCALE_MAX,
+  PHOTO_SCALE_MIN,
+  clampPhotoOffset,
+  fontString,
+  hitTestText,
+  measureTextBox,
+  photoDrawRect,
+} from "./geometry";
 import { createDefaultText } from "./reducer";
 
 // jsdom에는 캔버스가 없으므로 measureText만 흉내 내는 가짜 ctx: 폭 = 글자수 * fontSizePx * 0.5
@@ -97,6 +105,38 @@ describe("clampPhotoOffset", () => {
   it("범위 안의 offset은 그대로 둔다", () => {
     const p = photo(4000, 3000, { scale: 2, offsetX: 0.1, offsetY: 0.1 });
     expect(clampPhotoOffset(p, W, H)).toEqual({ offsetX: 0.1, offsetY: 0.1 });
+  });
+
+  it("캔버스보다 작은 사진은 캔버스 밖으로 나가지 않는 범위로 줄인다", () => {
+    // 같은 비율, scale 0.5 → 사진 500x1000, 허용 범위 ±0.25
+    const p = photo(1000, 2000, { scale: 0.5, offsetX: 1, offsetY: -1 });
+    const c = clampPhotoOffset(p, W, H);
+    expect(c.offsetX).toBeCloseTo(0.25);
+    expect(c.offsetY).toBeCloseTo(-0.25);
+    const r = photoDrawRect({ ...p, ...c }, W, H);
+    expect(r.x + r.w).toBeCloseTo(W);
+    expect(r.y).toBeCloseTo(0);
+  });
+
+  it("작은 사진의 범위 안 offset은 그대로 둔다", () => {
+    const p = photo(1000, 2000, { scale: 0.5, offsetX: 0.1, offsetY: -0.2 });
+    expect(clampPhotoOffset(p, W, H)).toEqual({ offsetX: 0.1, offsetY: -0.2 });
+  });
+
+  it("축마다 독립적으로 보정한다: 가로는 크고 세로는 작은 사진", () => {
+    // 4000x3000 가로 사진, cover 높이 2000 → scale 0.5면 1333x1000
+    // 가로: 캔버스보다 큼 → ±(1333-1000)/2000, 세로: 작음 → ±(2000-1000)/4000 = ±0.25
+    const p = photo(4000, 3000, { scale: 0.5, offsetX: 1, offsetY: 1 });
+    const c = clampPhotoOffset(p, W, H);
+    expect(c.offsetX).toBeCloseTo((4000 / 3000) * 1000 / 2000 - 0.5);
+    expect(c.offsetY).toBeCloseTo(0.25);
+  });
+});
+
+describe("PHOTO_SCALE_MIN / PHOTO_SCALE_MAX", () => {
+  it("scale 범위는 0.2~5", () => {
+    expect(PHOTO_SCALE_MIN).toBe(0.2);
+    expect(PHOTO_SCALE_MAX).toBe(5);
   });
 });
 

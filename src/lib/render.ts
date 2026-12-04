@@ -18,7 +18,7 @@ const SELECTION_COLOR = "#2997ff";
 export function renderWallpaper(ctx: CanvasRenderingContext2D, state: EditorState, options: RenderOptions): void {
   const { width: W, height: H } = options;
 
-  ctx.fillStyle = "#000000";
+  ctx.fillStyle = state.backgroundColor;
   ctx.fillRect(0, 0, W, H);
 
   if (state.photo && options.photo) {

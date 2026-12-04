@@ -1,5 +1,5 @@
 import type { PhotoLayer } from "@/types/editor";
-import { clampPhotoOffset } from "./geometry";
+import { PHOTO_SCALE_MAX, PHOTO_SCALE_MIN, clampPhotoOffset } from "./geometry";
 
 interface Point {
   x: number;
@@ -42,7 +42,7 @@ export function pinchPhoto(
   canvasH: number,
 ): Pick<PhotoLayer, "scale" | "offsetX" | "offsetY"> {
   const ratio = startDist > 0 ? currentDist / startDist : 1;
-  const scale = clamp(startPhoto.scale * ratio, 1, 5);
+  const scale = clamp(startPhoto.scale * ratio, PHOTO_SCALE_MIN, PHOTO_SCALE_MAX);
   return { scale, ...clampPhotoOffset({ ...startPhoto, scale }, canvasW, canvasH) };
 }
 

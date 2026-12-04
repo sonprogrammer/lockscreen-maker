@@ -39,6 +39,7 @@ function withText(text = ""): EditorState {
     photo: null,
     texts: [{ ...createDefaultText("t1"), text }],
     selectedTextId: "t1",
+    backgroundColor: "#000000",
   };
 }
 

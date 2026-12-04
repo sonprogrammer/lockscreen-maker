@@ -2,11 +2,38 @@
   "project": "lockscreen-maker",
   "phase": "1-design",
   "steps": [
-    { "step": 0, "name": "photo-scale-model", "status": "pending" },
-    { "step": 1, "name": "photo-handles", "status": "pending" },
-    { "step": 2, "name": "canvas-handles", "status": "pending" },
-    { "step": 3, "name": "photo-panel", "status": "pending" },
-    { "step": 4, "name": "open-graph", "status": "pending" },
-    { "step": 5, "name": "app-icons", "status": "pending" }
-  ]
+    {
+      "step": 0,
+      "name": "photo-scale-model",
+      "status": "completed",
+      "started_at": "2026-12-04T21:56:01+0900",
+      "summary": "geometry.ts에 PHOTO_SCALE_MIN(0.2)/PHOTO_SCALE_MAX(5) 상수 추가(reducer clampPhoto·gestures pinchPhoto가 import), clampPhotoOffset을 축별 ±|w-W|/2W로 변경(작은 사진은 캔버스 안에 머묾), EditorState.backgroundColor(#rrggbb, 기본 #000000)와 SET_BACKGROUND 액션(형식 오류·같은 값이면 같은 참조, 소문자 저장) 추가, LOAD_STATE는 없거나 잘못된 backgroundColor를 #000000으로 채움(persist DB 구조 불변), renderWallpaper가 state.backgroundColor로 첫 채우기. UI 미변경."
+    },
+    {
+      "step": 1,
+      "name": "photo-handles",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "canvas-handles",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "photo-panel",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "open-graph",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "app-icons",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-12-04T21:56:01+0900"
 }

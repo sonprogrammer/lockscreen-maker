@@ -79,6 +79,16 @@ describe("renderWallpaper", () => {
     expect(calls[0]).toEqual({ name: "fillRect", args: [0, 0, 1000, 2000] });
   });
 
+  it("첫 채우기는 state.backgroundColor를 쓴다", () => {
+    const { ctx } = fakeCtx();
+    const fills: unknown[] = [];
+    ctx.fillRect = () => {
+      fills.push(ctx.fillStyle);
+    };
+    renderWallpaper(ctx, { ...state(), backgroundColor: "#336699" }, options({ showGuides: false }));
+    expect(fills).toEqual(["#336699"]);
+  });
+
   it("사진을 drawImage로 그린다", () => {
     const { ctx, calls } = fakeCtx();
     renderWallpaper(ctx, state(), options());

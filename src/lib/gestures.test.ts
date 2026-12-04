@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PhotoLayer } from "@/types/editor";
 import { clientToNorm, distance, dragPhoto, dragText, pinchPhoto } from "./gestures";
+import { PHOTO_SCALE_MAX, PHOTO_SCALE_MIN } from "./geometry";
 
 const W = 1000;
 const H = 2000;
@@ -47,9 +48,13 @@ describe("pinchPhoto", () => {
     expect(pinchPhoto(photo({ scale: 1.5 }), 100, 200, W, H).scale).toBe(3);
   });
 
-  it("scale은 1~5로 제한한다", () => {
-    expect(pinchPhoto(photo({ scale: 2 }), 100, 1000, W, H).scale).toBe(5);
-    expect(pinchPhoto(photo({ scale: 2 }), 100, 10, W, H).scale).toBe(1);
+  it("scale은 PHOTO_SCALE_MIN~PHOTO_SCALE_MAX로 제한한다", () => {
+    expect(pinchPhoto(photo({ scale: 2 }), 100, 1000, W, H).scale).toBe(PHOTO_SCALE_MAX);
+    expect(pinchPhoto(photo({ scale: 2 }), 100, 1, W, H).scale).toBe(PHOTO_SCALE_MIN);
+  });
+
+  it("cover(1)보다 작게 줄일 수 있다", () => {
+    expect(pinchPhoto(photo({ scale: 1 }), 200, 100, W, H).scale).toBe(0.5);
   });
 
   it("축소 후 offset을 clamp한다", () => {

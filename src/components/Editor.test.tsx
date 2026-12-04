@@ -64,6 +64,7 @@ describe("Editor", () => {
       photo: null,
       texts: [{ ...createDefaultText("t1"), text: "복원된 문구" }],
       selectedTextId: null,
+      backgroundColor: "#000000",
     });
     render(<Editor fontFamilies={FAMILIES} />);
     await openTextTab();

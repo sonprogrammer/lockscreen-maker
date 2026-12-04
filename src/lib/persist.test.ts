@@ -20,6 +20,7 @@ function sampleState(text = "안녕"): EditorState {
     photo: { blobKey: "p1", naturalWidth: 100, naturalHeight: 200, scale: 1.5, offsetX: 0.1, offsetY: -0.1 },
     texts: [{ ...createDefaultText("t1"), text }],
     selectedTextId: "t1",
+    backgroundColor: "#000000",
   };
 }
 

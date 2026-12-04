@@ -17,6 +17,7 @@ const STATE: EditorState = {
   photo: { blobKey: "p", naturalWidth: 1000, naturalHeight: 1000, scale: 1, offsetX: 0, offsetY: 0 },
   texts: [],
   selectedTextId: null,
+  backgroundColor: "#000000",
 };
 
 // jsdom에는 PointerEvent가 없어 fireEvent가 좌표 없는 Event를 만든다 → MouseEvent 기반으로 흉내 낸다

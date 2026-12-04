@@ -9,6 +9,10 @@ export interface PxRect {
 
 export const LINE_HEIGHT = 1.2;
 
+// 사진 scale 범위 (1 = cover). 범위는 여기서만 정의한다.
+export const PHOTO_SCALE_MIN = 0.2;
+export const PHOTO_SCALE_MAX = 5;
+
 // 사진을 캔버스에 cover로 맞춘 뒤 scale·offset을 적용한 그리기 영역(px)
 export function photoDrawRect(photo: PhotoLayer, canvasW: number, canvasH: number): PxRect {
   const cover = Math.max(canvasW / photo.naturalWidth, canvasH / photo.naturalHeight);
@@ -22,15 +26,15 @@ export function photoDrawRect(photo: PhotoLayer, canvasW: number, canvasH: numbe
   };
 }
 
-// 사진이 캔버스 밖으로 밀려 빈 공간이 생기지 않도록 offset을 보정한 값
+// 축마다: 사진이 캔버스 이상이면 빈 공간이 생기지 않게, 작으면 사진이 캔버스 밖으로 나가지 않게 offset을 보정한 값
 export function clampPhotoOffset(
   photo: PhotoLayer,
   canvasW: number,
   canvasH: number,
 ): { offsetX: number; offsetY: number } {
   const { w, h } = photoDrawRect(photo, canvasW, canvasH);
-  const maxX = Math.max(0, (w - canvasW) / (2 * canvasW));
-  const maxY = Math.max(0, (h - canvasH) / (2 * canvasH));
+  const maxX = Math.abs(w - canvasW) / (2 * canvasW);
+  const maxY = Math.abs(h - canvasH) / (2 * canvasH);
   return {
     offsetX: Math.min(maxX, Math.max(-maxX, photo.offsetX)),
     offsetY: Math.min(maxY, Math.max(-maxY, photo.offsetY)),
