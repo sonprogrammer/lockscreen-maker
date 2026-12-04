@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PhotoLayer } from "@/types/editor";
-import { clientToNorm, distance, dragPhoto, dragText, pinchPhoto } from "./gestures";
-import { PHOTO_SCALE_MAX, PHOTO_SCALE_MIN } from "./geometry";
+import { clientToNorm, distance, dragPhoto, dragText, pinchPhoto, resizePhotoByHandle } from "./gestures";
+import { PHOTO_SCALE_MAX, PHOTO_SCALE_MIN, clampPhotoOffset } from "./geometry";
 
 const W = 1000;
 const H = 2000;
@@ -60,6 +60,50 @@ describe("pinchPhoto", () => {
   it("축소 후 offset을 clamp한다", () => {
     // scale 2에서 offsetX 1.0은 허용(±1.5), scale 1로 줄면 ±0.5
     const r = pinchPhoto(photo({ scale: 2, offsetX: 1, offsetY: 0.4 }), 200, 100, W, H);
+    expect(r).toEqual({ scale: 1, offsetX: 0.5, offsetY: 0 });
+  });
+});
+
+describe("resizePhotoByHandle", () => {
+  // 사진 중심은 offset 0이면 캔버스 중심 (500, 1000)
+  it("바깥으로 끌면 커진다 (거리 비율만큼)", () => {
+    const r = resizePhotoByHandle(photo({ scale: 1 }), { x: 600, y: 1000 }, { x: 700, y: 1000 }, W, H);
+    expect(r.scale).toBe(2);
+  });
+
+  it("안으로 끌면 작아진다", () => {
+    const r = resizePhotoByHandle(photo({ scale: 1 }), { x: 500, y: 1200 }, { x: 500, y: 1100 }, W, H);
+    expect(r.scale).toBe(0.5);
+  });
+
+  it("거리를 px로 재므로 가로·세로 감도가 같다", () => {
+    const a = resizePhotoByHandle(photo(), { x: 600, y: 1000 }, { x: 650, y: 1000 }, W, H);
+    const b = resizePhotoByHandle(photo(), { x: 500, y: 1100 }, { x: 500, y: 1150 }, W, H);
+    expect(a.scale).toBeCloseTo(b.scale);
+  });
+
+  it("중심은 시작 사진의 그리기 영역 중심이다", () => {
+    // offsetX 0.2 → 중심 x 700
+    const r = resizePhotoByHandle(photo({ scale: 2, offsetX: 0.2 }), { x: 800, y: 1000 }, { x: 900, y: 1000 }, W, H);
+    expect(r.scale).toBe(4);
+  });
+
+  it("최소/최대에서 멈춘다", () => {
+    expect(resizePhotoByHandle(photo(), { x: 510, y: 1000 }, { x: 1000, y: 2000 }, W, H).scale).toBe(PHOTO_SCALE_MAX);
+    expect(resizePhotoByHandle(photo(), { x: 1000, y: 2000 }, { x: 501, y: 1000 }, W, H).scale).toBe(PHOTO_SCALE_MIN);
+  });
+
+  it("시작 거리가 0이면 비율 1", () => {
+    const r = resizePhotoByHandle(photo({ scale: 1.5 }), { x: 500, y: 1000 }, { x: 900, y: 1500 }, W, H);
+    expect(r.scale).toBe(1.5);
+  });
+
+  it("결과 offset은 clamp 범위 안이다", () => {
+    const start = photo({ scale: 2, offsetX: 1, offsetY: 0.4 });
+    // 중심 (1500, 1800) — 거리 절반으로 줄이면 scale 1
+    const r = resizePhotoByHandle(start, { x: 1500, y: 2000 }, { x: 1500, y: 1900 }, W, H);
+    expect(r.scale).toBe(1);
+    expect(r).toEqual({ scale: 1, ...clampPhotoOffset({ ...start, ...r }, W, H) });
     expect(r).toEqual({ scale: 1, offsetX: 0.5, offsetY: 0 });
   });
 });

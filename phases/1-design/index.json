@@ -13,7 +13,10 @@
     {
       "step": 1,
       "name": "photo-handles",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-04T21:58:55+0900",
+      "summary": "geometry.ts에 PhotoCorner 타입, visiblePhotoRect(photoDrawRect∩캔버스), photoHandlePoints(보이는 영역 네 모서리 px), hitTestPhotoHandle(정사각형 반경 판정, 겹치면 가장 가까운 모서리) 추가; gestures.ts에 resizePhotoByHandle(시작 사진 중심→포인터 px 거리 비율, 내부적으로 pinchPhoto 재사용해 scale clamp·offset clamp) 추가; renderWallpaper는 showGuides && state.photo && options.photo && selectedTextId===null일 때만 가이드 다음에 #2997ff 테두리(lineWidth max(1,W*0.004))와 흰색 정사각 핸들(한 변 W*0.035)을 save/restore로 그림. 포인터 연결(step 2)은 캔버스 px 좌표로 hitTestPhotoHandle(반경은 화면 22px을 캔버스 px로 환산)·resizePhotoByHandle을 쓰고 드래그 시작 사진을 기준으로 유지할 것. RenderOptions·PhotoLayer 불변.",
+      "completed_at": "2026-12-04T22:02:12+0900"
     },
     {
       "step": 2,

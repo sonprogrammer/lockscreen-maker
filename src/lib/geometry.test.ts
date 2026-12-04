@@ -6,8 +6,11 @@ import {
   clampPhotoOffset,
   fontString,
   hitTestText,
+  hitTestPhotoHandle,
   measureTextBox,
   photoDrawRect,
+  photoHandlePoints,
+  visiblePhotoRect,
 } from "./geometry";
 import { createDefaultText } from "./reducer";
 
@@ -137,6 +140,65 @@ describe("PHOTO_SCALE_MIN / PHOTO_SCALE_MAX", () => {
   it("scale 범위는 0.2~5", () => {
     expect(PHOTO_SCALE_MIN).toBe(0.2);
     expect(PHOTO_SCALE_MAX).toBe(5);
+  });
+});
+
+describe("visiblePhotoRect", () => {
+  it("캔버스보다 큰 사진은 캔버스 영역으로 잘린다", () => {
+    // 정사각형 cover → 2000×2000, x -500~1500
+    expect(visiblePhotoRect(photo(500, 500), W, H)).toEqual({ x: 0, y: 0, w: W, h: H });
+  });
+
+  it("캔버스 안의 작은 사진은 그리기 영역 그대로", () => {
+    // scale 0.25 → 500×500, 가운데
+    expect(visiblePhotoRect(photo(500, 500, { scale: 0.25 }), W, H)).toEqual({ x: 250, y: 750, w: 500, h: 500 });
+  });
+
+  it("한 축만 넘치면 그 축만 잘린다", () => {
+    // scale 0.75 → 1500×1500, offsetY 0.1 → y 250+200=450
+    const r = visiblePhotoRect(photo(500, 500, { scale: 0.75, offsetY: 0.1 }), W, H);
+    expect(r).toEqual({ x: 0, y: 450, w: W, h: 1500 });
+  });
+});
+
+describe("photoHandlePoints", () => {
+  it("보이는 영역의 네 모서리", () => {
+    expect(photoHandlePoints(photo(500, 500, { scale: 0.25 }), W, H)).toEqual({
+      nw: { x: 250, y: 750 },
+      ne: { x: 750, y: 750 },
+      sw: { x: 250, y: 1250 },
+      se: { x: 750, y: 1250 },
+    });
+  });
+
+  it("큰 사진은 캔버스 모서리", () => {
+    expect(photoHandlePoints(photo(500, 500), W, H).se).toEqual({ x: W, y: H });
+  });
+});
+
+describe("hitTestPhotoHandle", () => {
+  const small = photo(500, 500, { scale: 0.25 }); // 250~750 × 750~1250
+
+  it("핸들 반경 안이면 그 모서리", () => {
+    expect(hitTestPhotoHandle(small, 260, 740, 30, W, H)).toBe("nw");
+    expect(hitTestPhotoHandle(small, 780, 1280, 30, W, H)).toBe("se");
+    expect(hitTestPhotoHandle(small, 750, 750, 30, W, H)).toBe("ne");
+  });
+
+  it("정사각형 경계(|dx|,|dy| = radius)까지 포함한다", () => {
+    expect(hitTestPhotoHandle(small, 280, 1280, 30, W, H)).toBe("sw");
+  });
+
+  it("반경 밖이면 null", () => {
+    expect(hitTestPhotoHandle(small, 500, 1000, 30, W, H)).toBeNull();
+    expect(hitTestPhotoHandle(small, 281, 750, 30, W, H)).toBeNull();
+  });
+
+  it("핸들이 겹치면 가장 가까운 것", () => {
+    // scale 0.02 → 40×40: 480~520 × 980~1020
+    const tiny = photo(500, 500, { scale: 0.02 });
+    expect(hitTestPhotoHandle(tiny, 515, 1015, 50, W, H)).toBe("se");
+    expect(hitTestPhotoHandle(tiny, 483, 985, 50, W, H)).toBe("nw");
   });
 });
 
