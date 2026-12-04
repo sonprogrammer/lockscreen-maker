@@ -1,0 +1,12 @@
+{
+  "project": "lockscreen-maker",
+  "phase": "1-design",
+  "steps": [
+    { "step": 0, "name": "photo-scale-model", "status": "pending" },
+    { "step": 1, "name": "photo-handles", "status": "pending" },
+    { "step": 2, "name": "canvas-handles", "status": "pending" },
+    { "step": 3, "name": "photo-panel", "status": "pending" },
+    { "step": 4, "name": "open-graph", "status": "pending" },
+    { "step": 5, "name": "app-icons", "status": "pending" }
+  ]
+}

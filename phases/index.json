@@ -4,6 +4,10 @@
       "dir": "0-mvp",
       "status": "completed",
       "completed_at": "2026-12-03T00:25:23+0900"
+    },
+    {
+      "dir": "1-design",
+      "status": "pending"
     }
   ]
 }
