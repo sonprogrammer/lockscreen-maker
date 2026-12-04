@@ -31,7 +31,8 @@
       "name": "photo-panel",
       "status": "completed",
       "started_at": "2026-12-04T22:03:54+0900",
-      "summary": "PhotoPanel에 backgroundColor/onBackgroundChange props와 항상 보이는 \"배경색\" <input type=\"color\">(click/focus 후 첫 변경만 record:true) 추가, 안내 문구를 \"캔버스에서 드래그로 이동, 모서리 핸들·두 손가락·휠로 크기 조절\"로, 버튼을 \"크기·위치 초기화\"로 변경; Editor가 SET_BACKGROUND로 연결(모바일 탭·PC 패널 공용 photoPanel 노드); 테스트 2개 추가·기존 테스트 갱신."
+      "summary": "PhotoPanel에 backgroundColor/onBackgroundChange props와 항상 보이는 \"배경색\" <input type=\"color\">(click/focus 후 첫 변경만 record:true) 추가, 안내 문구를 \"캔버스에서 드래그로 이동, 모서리 핸들·두 손가락·휠로 크기 조절\"로, 버튼을 \"크기·위치 초기화\"로 변경; Editor가 SET_BACKGROUND로 연결(모바일 탭·PC 패널 공용 photoPanel 노드); 테스트 2개 추가·기존 테스트 갱신.",
+      "completed_at": "2026-12-04T22:05:00+0900"
     },
     {
       "step": 4,
