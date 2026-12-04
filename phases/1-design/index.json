@@ -45,7 +45,9 @@
     {
       "step": 5,
       "name": "app-icons",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-12-04T22:06:28+0900",
+      "summary": "src/app/icon.svg(32×32 viewBox, #0066cc 둥근 사각 rx7 + 흰 휴대폰 윤곽 stroke 2.5 + 위쪽 흰 막대)와 src/app/apple-icon.tsx(force-static, 180×180 PNG, 꽉 찬 #0066cc 정사각 + 같은 휴대폰 모티프, 글자 없음) 추가 → out/icon.svg·out/apple-icon 생성, out/index.html에 rel=\"icon\"(image/svg+xml)·rel=\"apple-touch-icon\"(180x180) 자동 삽입 확인; layout.tsx metadata에 appleWebApp{title: SITE_NAME, capable, statusBarStyle \"default\"} 추가(apple-mobile-web-app-title 메타 확인), metadata.icons 미사용. 사람이 확인할 것: 브라우저 탭 파비콘이 16px에서 알아보이는지, 아이폰 Safari \"홈 화면에 추가\" 아이콘 모양·이름."
     }
   ],
   "created_at": "2026-12-04T21:56:01+0900"
