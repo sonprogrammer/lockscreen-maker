@@ -1,19 +1,39 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 
 interface PhotoPanelProps {
   hasPhoto: boolean;
   onPhotoFile: (file: File) => void;
   onRemovePhoto: () => void;
   onResetPhoto: () => void; // scale 1, offset 0
+  backgroundColor: string; // #rrggbb
+  onBackgroundChange: (color: string, record: boolean) => void;
 }
 
+const LABEL = "text-sm font-semibold text-[#1d1d1f]";
 const TOOL_BUTTON =
   "min-h-11 rounded-[11px] border-[3px] border-[#f0f0f0] bg-[#fafafc] px-4 text-sm text-[#333333] active:scale-95";
 
-export default function PhotoPanel({ hasPhoto, onPhotoFile, onRemovePhoto, onResetPhoto }: PhotoPanelProps) {
+export default function PhotoPanel({
+  hasPhoto,
+  onPhotoFile,
+  onRemovePhoto,
+  onResetPhoto,
+  backgroundColor,
+  onBackgroundChange,
+}: PhotoPanelProps) {
   const [error, setError] = useState<string | null>(null);
+  // 색 선택기를 연 뒤 연속 변경은 첫 변경만 기록해 undo 한 번에 되돌린다 (TextPanel과 같은 규칙)
+  const fresh = useRef(true);
+  const begin = () => {
+    fresh.current = true;
+  };
+
+  function handleBackground(color: string) {
+    onBackgroundChange(color, fresh.current);
+    fresh.current = false;
+  }
 
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -43,15 +63,30 @@ export default function PhotoPanel({ hasPhoto, onPhotoFile, onRemovePhoto, onRes
         <>
           <div className="flex gap-2">
             <button type="button" onClick={onResetPhoto} className={TOOL_BUTTON}>
-              위치 초기화
+              크기·위치 초기화
             </button>
             <button type="button" onClick={onRemovePhoto} className={TOOL_BUTTON}>
               사진 제거
             </button>
           </div>
-          <p className="text-sm text-[#6e6e73]">캔버스에서 드래그·두 손가락으로 조절</p>
+          <p className="text-sm text-[#6e6e73]">캔버스에서 드래그로 이동, 모서리 핸들·두 손가락·휠로 크기 조절</p>
         </>
       )}
+      <div className="flex items-center gap-3">
+        <label htmlFor="background-color" className={LABEL}>
+          배경색
+        </label>
+        <input
+          id="background-color"
+          type="color"
+          aria-label="배경색"
+          value={backgroundColor}
+          onFocus={begin}
+          onClick={begin}
+          onChange={(e) => handleBackground(e.target.value)}
+          className="h-11 w-11 rounded-full border border-[#e0e0e0] bg-white p-1"
+        />
+      </div>
     </div>
   );
 }

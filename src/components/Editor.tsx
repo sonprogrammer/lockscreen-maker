@@ -214,6 +214,8 @@ export default function Editor({ fontFamilies }: EditorProps) {
       onPhotoFile={(file) => void handlePhotoFile(file)}
       onRemovePhoto={() => onAction({ type: "REMOVE_PHOTO" }, true)}
       onResetPhoto={() => onAction({ type: "UPDATE_PHOTO", patch: { scale: 1, offsetX: 0, offsetY: 0 } }, true)}
+      backgroundColor={state.backgroundColor}
+      onBackgroundChange={(color, record) => onAction({ type: "SET_BACKGROUND", color }, record)}
     />
   );
   const textPanel = (
