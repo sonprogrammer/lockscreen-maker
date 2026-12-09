@@ -141,3 +141,30 @@ export function hitTestText(
   }
   return null;
 }
+
+const EDITOR_MIN_FONT_PX = 16; // iOS Safari는 16px 미만 입력란에 포커스하면 화면을 확대한다
+export const EDITOR_CARET_PAD = 2; // 줄 끝 커서가 잘리지 않도록 좌우에 두는 여유(px)
+
+// 캔버스 위 텍스트 직접 편집용 <textarea> 배치. displayW·displayH는 미리보기의 CSS px 크기.
+// 글자가 16px 미만이면 16px로 그리고 scale로 줄인다. left·top·width·height는 scale 전 값이고,
+// transform-origin이 가운데이므로 박스 중심이 텍스트 중심과 같다. 회전은 layer.rotation을 그대로 쓴다.
+export function textEditorBox(
+  ctx: CanvasRenderingContext2D,
+  layer: TextLayer,
+  fontFamily: string,
+  displayW: number,
+  displayH: number,
+): { left: number; top: number; width: number; height: number; fontSize: number; scale: number } {
+  const displayFont = layer.fontSize * displayH;
+  const scale = Math.min(1, displayFont / EDITOR_MIN_FONT_PX);
+  const { w, h } = measureTextBox(ctx, layer, fontFamily, displayW / scale, displayH / scale);
+  const width = w + EDITOR_CARET_PAD * 2;
+  return {
+    left: layer.x * displayW - width / 2,
+    top: layer.y * displayH - h / 2,
+    width,
+    height: h,
+    fontSize: displayFont / scale,
+    scale,
+  };
+}

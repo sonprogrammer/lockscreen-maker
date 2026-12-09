@@ -10,6 +10,7 @@ import {
   measureTextBox,
   photoDrawRect,
   photoHandlePoints,
+  textEditorBox,
   visiblePhotoRect,
 } from "./geometry";
 import { createDefaultText } from "./reducer";
@@ -242,5 +243,31 @@ describe("hitTestText", () => {
 
   it("겹치면 배열 마지막 텍스트가 우선", () => {
     expect(hitTestText(ctx, [text("a"), text("b")], FAMILIES, 500, 1000, W, H)).toBe("b");
+  });
+});
+
+describe("textEditorBox", () => {
+  // 미리보기 표시 크기 300 x 600 CSS px
+  it("16px 이상이면 그대로: 측정 폭 + 커서 여유(좌우 2px), 텍스트 중심에 맞춘다", () => {
+    // fontSize 0.05 * 600 = 30px, "abcd" → 60 x 36
+    const box = textEditorBox(fakeCtx(), text("a"), "Pretendard", 300, 600);
+    expect(box.fontSize).toBeCloseTo(30);
+    expect(box.scale).toBe(1);
+    expect(box.width).toBeCloseTo(64);
+    expect(box.height).toBeCloseTo(36);
+    expect(box.left).toBeCloseTo(150 - 32);
+    expect(box.top).toBeCloseTo(300 - 18);
+  });
+
+  it("16px 미만이면 16px로 그리고 scale로 줄인다(iOS 입력란 자동 확대 방지)", () => {
+    // fontSize 0.02 * 600 = 12px → 16px로 그린 뒤 0.75배. "abcd" → 32 x 19.2 (scale 전)
+    const box = textEditorBox(fakeCtx(), text("a", { fontSize: 0.02 }), "Pretendard", 300, 600);
+    expect(box.fontSize).toBeCloseTo(16);
+    expect(box.scale).toBeCloseTo(0.75);
+    expect(box.width).toBeCloseTo(36);
+    expect(box.height).toBeCloseTo(19.2);
+    // transform-origin이 가운데이므로 scale 전 박스의 중심이 텍스트 중심
+    expect(box.left + box.width / 2).toBeCloseTo(150);
+    expect(box.top + box.height / 2).toBeCloseTo(300);
   });
 });

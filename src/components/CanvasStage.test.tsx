@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { EditorState, FontId } from "@/types/editor";
+import type { EditorState, FontId, TextLayer } from "@/types/editor";
 import CanvasStage from "./CanvasStage";
 
 const FAMILIES: Record<FontId, string> = {
@@ -140,5 +140,105 @@ describe("CanvasStage", () => {
     expect(canvas.style.cursor).toBe("nesw-resize");
     fireEvent.pointerMove(canvas, { pointerId: 1, pointerType: "mouse", clientX: 50, clientY: 100 });
     expect(canvas.style.cursor).toBe("");
+  });
+});
+
+describe("CanvasStage 텍스트 직접 편집", () => {
+  const TEXT: TextLayer = {
+    id: "t1",
+    text: "안녕",
+    fontId: "pretendard",
+    fontSize: 0.05,
+    color: "#ffffff",
+    x: 0.5,
+    y: 0.5,
+    rotation: 0,
+    align: "center",
+    shadow: false,
+    stroke: { enabled: false, color: "#000000", width: 0.08 },
+  };
+  const WITH_TEXT: EditorState = { ...STATE, texts: [TEXT] };
+
+  beforeEach(() => {
+    // 히트 테스트용: measureText만 의미 있고(폭 = 글자수 * fontPx * 0.5) 나머지 그리기 메서드는 무시한다
+    const ctx = new Proxy(
+      { font: "10px sans-serif" } as Record<string | symbol, unknown>,
+      {
+        get(target, prop) {
+          if (prop in target) return target[prop];
+          if (prop === "measureText") return (t: string) => ({ width: t.length * parseFloat(String(target.font)) * 0.5 });
+          return () => {};
+        },
+      },
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+    // 미리보기 영역 크기(100 x 200)를 알려준다
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private cb: ResizeObserverCallback) {}
+        observe() {
+          this.cb([{ contentRect: { width: 100, height: 200 } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        }
+        disconnect() {}
+      },
+    );
+  });
+
+  function tap(canvas: HTMLElement, x = 50, y = 100) {
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: x, clientY: y });
+    fireEvent.pointerUp(canvas, { pointerId: 1, clientX: x, clientY: y });
+  }
+
+  it("이미 선택된 텍스트를 탭하면 그 자리에 편집 입력란이 뜨고 포커스된다", () => {
+    render(
+      <CanvasStage state={{ ...WITH_TEXT, selectedTextId: "t1" }} photo={null} fontFamilies={FAMILIES} onAction={() => {}} />,
+    );
+    tap(screen.getByRole("img", { name: "잠금화면 미리보기" }));
+
+    const input = screen.getByRole("textbox", { name: "텍스트 편집" });
+    expect(input).toHaveValue("안녕");
+    expect(input).toHaveFocus();
+  });
+
+  it("선택되지 않은 텍스트를 탭하면 선택만 하고 편집하지 않는다", () => {
+    const onAction = vi.fn();
+    render(<CanvasStage state={WITH_TEXT} photo={null} fontFamilies={FAMILIES} onAction={onAction} />);
+    tap(screen.getByRole("img", { name: "잠금화면 미리보기" }));
+
+    expect(onAction).toHaveBeenCalledWith({ type: "SELECT_TEXT", id: "t1" }, false);
+    expect(screen.queryByRole("textbox", { name: "텍스트 편집" })).toBeNull();
+  });
+
+  it("선택된 텍스트를 끌면 이동만 하고 편집하지 않는다", () => {
+    render(
+      <CanvasStage state={{ ...WITH_TEXT, selectedTextId: "t1" }} photo={null} fontFamilies={FAMILIES} onAction={() => {}} />,
+    );
+    const canvas = screen.getByRole("img", { name: "잠금화면 미리보기" });
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 50, clientY: 100 });
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 50, clientY: 130 });
+    fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 50, clientY: 130 });
+
+    expect(screen.queryByRole("textbox", { name: "텍스트 편집" })).toBeNull();
+  });
+
+  it("편집 중 입력은 첫 변경만 기록하고, Escape로 편집을 끝낸다", () => {
+    const onAction = vi.fn();
+    render(
+      <CanvasStage state={{ ...WITH_TEXT, selectedTextId: "t1" }} photo={null} fontFamilies={FAMILIES} onAction={onAction} />,
+    );
+    tap(screen.getByRole("img", { name: "잠금화면 미리보기" }));
+    onAction.mockClear();
+
+    const input = screen.getByRole("textbox", { name: "텍스트 편집" });
+    fireEvent.change(input, { target: { value: "안녕!" } });
+    fireEvent.change(input, { target: { value: "안녕!!" } });
+    expect(onAction.mock.calls).toEqual([
+      [{ type: "UPDATE_TEXT", id: "t1", patch: { text: "안녕!" } }, true],
+      [{ type: "UPDATE_TEXT", id: "t1", patch: { text: "안녕!!" } }, false],
+    ]);
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "텍스트 편집" })).toBeNull();
   });
 });

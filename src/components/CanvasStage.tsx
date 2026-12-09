@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { flushSync } from "react-dom";
 import type { EditorState, FontId, PhotoLayer } from "@/types/editor";
 import type { EditorAction } from "@/lib/reducer";
 import { getDevice } from "@/lib/devices";
-import { hitTestPhotoHandle, hitTestText } from "@/lib/geometry";
+import { EDITOR_CARET_PAD, LINE_HEIGHT, hitTestPhotoHandle, hitTestText, textEditorBox } from "@/lib/geometry";
 import type { PhotoCorner } from "@/lib/geometry";
 import {
   clientToNorm,
@@ -33,13 +34,22 @@ interface Point {
 // 제스처 시작 시점 값을 기준으로 계산한다(누적 오차 방지)
 type Gesture =
   | { kind: "none" }
-  | { kind: "text"; id: string; startX: number; startY: number; startPointer: Point }
+  | {
+      kind: "text";
+      id: string;
+      startX: number;
+      startY: number;
+      startPointer: Point;
+      startClient: Point;
+      wasSelected: boolean; // 이미 선택된 텍스트를 누른 경우: 움직이지 않고 떼면 편집을 시작한다
+    }
   | { kind: "photo"; startPhoto: PhotoLayer; startPointer: Point }
   | { kind: "pinch"; startPhoto: PhotoLayer; startDist: number }
   | { kind: "resize"; startPhoto: PhotoLayer; startPointer: Point /* 기기 px */ };
 
 const WHEEL_MERGE_MS = 300;
 const HANDLE_HIT_CSS_PX = 22; // 44px 터치 영역의 절반
+const TAP_SLOP_CSS_PX = 8; // 이 거리 안에서 떼면 드래그가 아니라 탭
 
 const HANDLE_CURSOR: Record<PhotoCorner, string> = {
   nw: "nwse-resize",
@@ -56,6 +66,9 @@ export default function CanvasStage({ state, photo, fontFamilies, redrawKey, onA
   const gesture = useRef<Gesture>({ kind: "none" });
   const recorded = useRef(false); // 이번 제스처(누름~뗌)에서 record:true를 보냈는지
   const lastWheel = useRef(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const editRecorded = useRef(false); // 이번 편집에서 record:true를 보냈는지(편집 한 번 = undo 한 번)
 
   const device = getDevice(state.deviceId);
   const aspect = device.width / device.height;
@@ -128,7 +141,15 @@ export default function CanvasStage({ state, photo, fontFamilies, redrawKey, onA
     const hit = state.texts.find((t) => t.id === hitId);
     onAction({ type: "SELECT_TEXT", id: hit ? hit.id : null }, false);
     if (hit) {
-      gesture.current = { kind: "text", id: hit.id, startX: hit.x, startY: hit.y, startPointer: norm };
+      gesture.current = {
+        kind: "text",
+        id: hit.id,
+        startX: hit.x,
+        startY: hit.y,
+        startPointer: norm,
+        startClient: p,
+        wasSelected: hit.id === state.selectedTextId,
+      };
     } else if (state.photo) {
       gesture.current = { kind: "photo", startPhoto: state.photo, startPointer: norm };
     } else {
@@ -210,27 +231,87 @@ export default function CanvasStage({ state, photo, fontFamilies, redrawKey, onA
     }
   }
 
+  // iOS는 탭 처리 중에 동기로 focus해야 키보드를 띄우므로, 입력란을 바로 그린 뒤 이 자리에서 포커스한다
+  function startEditing(id: string) {
+    editRecorded.current = false;
+    flushSync(() => setEditingId(id));
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }
+
   function handlePointerEnd(e: ReactPointerEvent<HTMLCanvasElement>) {
     if (!pointers.current.delete(e.pointerId)) return;
+    const g = gesture.current;
+    if (
+      e.type === "pointerup" &&
+      pointers.current.size === 0 &&
+      g.kind === "text" &&
+      g.wasSelected &&
+      distance(g.startClient, { x: e.clientX, y: e.clientY }) <= TAP_SLOP_CSS_PX
+    ) {
+      startEditing(g.id);
+    }
     // 핀치 중 한 손가락을 떼면 남은 손가락으로 이어서 움직이지 않는다(튀는 것 방지)
     if (pointers.current.size < 2) gesture.current = { kind: "none" };
   }
 
+  // 선택이 바뀌거나 텍스트가 사라지면(undo 등) 편집을 끝낸다
+  const editing =
+    editingId !== null && editingId === state.selectedTextId ? state.texts.find((t) => t.id === editingId) : undefined;
+  if (editingId !== null && !editing) setEditingId(null);
+  const editorCtx = editing && displayH > 0 ? canvasRef.current?.getContext("2d") : null;
+  const editorBox =
+    editing && editorCtx ? textEditorBox(editorCtx, editing, fontFamilies[editing.fontId], displayW, displayH) : null;
+
   return (
     <div ref={containerRef} className="flex h-full w-full items-center justify-center overflow-hidden">
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label="잠금화면 미리보기"
-        width={pixelW}
-        height={pixelH}
-        className="touch-none shadow-[3px_5px_30px_rgba(0,0,0,0.22)]"
-        style={{ width: displayW, height: displayH }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-      />
+      <div className="relative" style={{ width: displayW, height: displayH }}>
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label="잠금화면 미리보기"
+          width={pixelW}
+          height={pixelH}
+          className="touch-none shadow-[3px_5px_30px_rgba(0,0,0,0.22)]"
+          style={{ width: displayW, height: displayH }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+        />
+        {editing && editorBox && (
+          // 글자는 투명하고 커서·선택 영역만 보인다. 실제 글자는 캔버스(renderWallpaper)가 그대로 그린다
+          <textarea
+            ref={editorRef}
+            aria-label="텍스트 편집"
+            value={editing.text}
+            wrap="off"
+            spellCheck={false}
+            onChange={(e) => {
+              onAction({ type: "UPDATE_TEXT", id: editing.id, patch: { text: e.target.value } }, !editRecorded.current);
+              editRecorded.current = true;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") e.currentTarget.blur();
+            }}
+            onBlur={() => setEditingId(null)}
+            className="absolute resize-none overflow-hidden border-0 bg-transparent text-transparent outline-none"
+            style={{
+              left: editorBox.left,
+              top: editorBox.top,
+              width: editorBox.width,
+              height: editorBox.height,
+              padding: `0 ${EDITOR_CARET_PAD}px`,
+              font: `${editorBox.fontSize}px/${LINE_HEIGHT} ${fontFamilies[editing.fontId]}`,
+              textAlign: editing.align,
+              caretColor: editing.color,
+              transform: `rotate(${editing.rotation}deg) scale(${editorBox.scale})`,
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }
