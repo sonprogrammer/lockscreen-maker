@@ -17,6 +17,7 @@
 ## 개발 프로세스
 - CRITICAL: 새 기능 구현 시 반드시 테스트를 먼저 작성하고, 테스트가 통과하는 구현을 작성할 것 (TDD)
 - 커밋 메시지는 conventional commits 형식을 따를 것 (feat:, fix:, docs:, refactor:)
+- 사용자에게 보이는 기능을 추가·변경하면 docs/PRD.md의 핵심 기능도 같은 커밋에서 갱신할 것
 
 ## 명령어
 npm run dev      # 개발 서버
