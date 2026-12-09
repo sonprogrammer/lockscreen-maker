@@ -8,6 +8,8 @@ interface Call {
   args: unknown[];
 }
 
+const CANVAS = {} as HTMLCanvasElement; // ctx.canvas (유리 가이드가 자기 캔버스를 다시 그릴 때 쓴다)
+
 // jsdom에는 캔버스가 없으므로 메서드 호출을 기록하는 가짜 ctx
 function fakeCtx(): { ctx: CanvasRenderingContext2D; calls: Call[]; names: () => string[] } {
   const calls: Call[] = [];
@@ -28,6 +30,8 @@ function fakeCtx(): { ctx: CanvasRenderingContext2D; calls: Call[]; names: () =>
     shadowBlur: 0,
     shadowOffsetX: 0,
     shadowOffsetY: 0,
+    filter: "none",
+    canvas: CANVAS,
     measureText(text: string) {
       return { width: text.length * parseFloat(ctx.font) * 0.5 };
     },
@@ -41,6 +45,12 @@ function fakeCtx(): { ctx: CanvasRenderingContext2D; calls: Call[]; names: () =>
     setLineDash: record("setLineDash"),
     fillText: record("fillText"),
     strokeText: record("strokeText"),
+    beginPath: record("beginPath"),
+    roundRect: record("roundRect"),
+    arc: record("arc"),
+    clip: record("clip"),
+    fill: record("fill"),
+    stroke: record("stroke"),
   };
   return {
     ctx: ctx as unknown as CanvasRenderingContext2D,
@@ -58,6 +68,15 @@ const FAMILIES: Record<FontId, string> = {
 };
 
 const IMAGE = {} as CanvasImageSource;
+
+function photoDraws(calls: Call[]): Call[] {
+  return calls.filter((c) => c.name === "drawImage" && c.args[0] === IMAGE);
+}
+
+function expectClose(actual: unknown[], expected: number[]) {
+  expect(actual).toHaveLength(expected.length);
+  expected.forEach((v, i) => expect(actual[i] as number).toBeCloseTo(v));
+}
 
 function options(patch: Partial<RenderOptions> = {}): RenderOptions {
   return { width: 1000, height: 2000, photo: IMAGE, fontFamilies: FAMILIES, showGuides: true, ...patch };
@@ -96,49 +115,112 @@ describe("renderWallpaper", () => {
     expect(draw?.args[0]).toBe(IMAGE);
   });
 
-  it("photo 옵션이 null이면 drawImage를 호출하지 않는다", () => {
-    const { ctx, names } = fakeCtx();
+  it("photo 옵션이 null이면 사진을 그리지 않는다", () => {
+    const { ctx, calls } = fakeCtx();
     renderWallpaper(ctx, state(), options({ photo: null }));
-    expect(names()).not.toContain("drawImage");
+    expect(photoDraws(calls)).toHaveLength(0);
   });
 
-  it("state.photo가 null이면 drawImage를 호출하지 않는다", () => {
-    const { ctx, names } = fakeCtx();
+  it("state.photo가 null이면 사진을 그리지 않는다", () => {
+    const { ctx, calls } = fakeCtx();
     renderWallpaper(ctx, { ...state(), photo: null }, options());
-    expect(names()).not.toContain("drawImage");
+    expect(photoDraws(calls)).toHaveLength(0);
   });
 
   it("showGuides=false면 가이드·선택 테두리를 그리지 않는다", () => {
-    const { ctx, names } = fakeCtx();
+    const { ctx, calls, names } = fakeCtx();
     renderWallpaper(ctx, state(), options({ showGuides: false }));
-    expect(names()).not.toContain("setLineDash");
     expect(names()).not.toContain("strokeRect");
+    expect(names()).not.toContain("clip");
+    expect(names()).not.toContain("stroke");
+    expect(calls.filter((c) => c.args[0] === CANVAS)).toHaveLength(0);
     expect(names().filter((n) => n === "fillRect")).toHaveLength(1);
   });
 
-  it("showGuides=true면 가이드 영역(시계·위젯·하단 버튼 2개)과 선택 테두리를 그린다", () => {
+  describe("유리 가이드", () => {
+    // 1000×2000 캔버스, devices.ts GUIDES:
+    // 시계 {0.1, 0.11, 0.8, 0.17}, 위젯 {0.1, 0.29, 0.8, 0.08}, 버튼 {0.08, 0.88, 0.16, 0.07}·{0.76, 0.88, 0.16, 0.07}
+    it("시계·위젯은 둥근 사각형, 하단 버튼 2개는 영역 가운데 원으로 그린다", () => {
+      const { ctx, calls } = fakeCtx();
+      renderWallpaper(ctx, state(), options());
+      const rects = calls.filter((c) => c.name === "roundRect");
+      expect(rects).toHaveLength(2);
+      expectClose(rects[0].args.slice(0, 4), [100, 220, 800, 340]);
+      expectClose(rects[1].args.slice(0, 4), [100, 580, 800, 160]);
+      const arcs = calls.filter((c) => c.name === "arc");
+      expect(arcs).toHaveLength(2);
+      // 버튼 160×140px → 반지름 70
+      expectClose(arcs[0].args.slice(0, 5), [160, 1830, 70, 0, Math.PI * 2]);
+      expectClose(arcs[1].args.slice(0, 5), [840, 1830, 70, 0, Math.PI * 2]);
+    });
+
+    it("점선 없이, 각 가이드를 clip한 뒤 그 아래 캔버스를 blur 필터로 다시 그리고 반투명 채우기·테두리를 한다", () => {
+      const { ctx, calls, names } = fakeCtx();
+      const filters: { name: string; filter: string }[] = [];
+      for (const name of ["drawImage", "fill"] as const) {
+        const orig = ctx[name] as (...a: unknown[]) => void;
+        (ctx as unknown as Record<string, unknown>)[name] = (...a: unknown[]) => {
+          filters.push({ name, filter: ctx.filter });
+          orig(...a);
+        };
+      }
+      renderWallpaper(ctx, state(), options());
+
+      expect(names()).not.toContain("setLineDash");
+      expect(names().filter((n) => n === "clip")).toHaveLength(4);
+      expect(names().filter((n) => n === "fill")).toHaveLength(4);
+      expect(names().filter((n) => n === "stroke")).toHaveLength(4);
+
+      const glass = calls.filter((c) => c.args[0] === CANVAS);
+      expect(glass).toHaveLength(4);
+      expect(names().indexOf("clip")).toBeLessThan(calls.indexOf(glass[0]));
+      // drawImage 순서: 사진 1 → 유리 4
+      const glassFilters = filters.filter((f) => f.name === "drawImage").slice(1);
+      expect(glassFilters.every((f) => /^blur\(\d/.test(f.filter))).toBe(true);
+      expect(filters.filter((f) => f.name === "fill").every((f) => f.filter === "none")).toBe(true);
+    });
+
+    it("blur 다시 그리기는 가이드 주변 영역만, 캔버스 안에서 같은 자리로 복사한다", () => {
+      const { ctx, calls } = fakeCtx();
+      renderWallpaper(ctx, state(), options());
+      for (const c of calls.filter((x) => x.args[0] === CANVAS)) {
+        const [sx, sy, sw, sh, dx, dy, dw, dh] = c.args.slice(1) as number[];
+        expect([dx, dy, dw, dh]).toEqual([sx, sy, sw, sh]);
+        expect(sx).toBeGreaterThanOrEqual(0);
+        expect(sy).toBeGreaterThanOrEqual(0);
+        expect(sx + sw).toBeLessThanOrEqual(1000);
+        expect(sy + sh).toBeLessThanOrEqual(2000);
+        expect(sw * sh).toBeLessThan(1000 * 2000);
+      }
+    });
+
+    it("사진이 없어도 유리 가이드를 그린다", () => {
+      const { ctx, calls } = fakeCtx();
+      renderWallpaper(ctx, { ...state(), photo: null }, options());
+      expect(calls.filter((c) => c.args[0] === CANVAS)).toHaveLength(4);
+    });
+  });
+
+  it("showGuides=true면 선택 테두리를 strokeRect로 그린다", () => {
     const { ctx, names } = fakeCtx();
     renderWallpaper(ctx, state(), options());
-    expect(names()).toContain("setLineDash");
-    // 배경 1 + 가이드 4
-    expect(names().filter((n) => n === "fillRect")).toHaveLength(5);
-    // 가이드 4 + 선택 테두리 1
-    expect(names().filter((n) => n === "strokeRect")).toHaveLength(5);
+    expect(names().filter((n) => n === "fillRect")).toHaveLength(1);
+    expect(names().filter((n) => n === "strokeRect")).toHaveLength(1);
   });
 
   it("선택된 텍스트가 없으면 선택 테두리를 그리지 않는다", () => {
     const { ctx, names } = fakeCtx();
     // 사진이 없어야 사진 핸들도 그리지 않는다
     renderWallpaper(ctx, { ...state(), photo: null, selectedTextId: null }, options());
-    expect(names().filter((n) => n === "strokeRect")).toHaveLength(4);
+    expect(names().filter((n) => n === "strokeRect")).toHaveLength(0);
   });
 
   describe("사진 크기 핸들", () => {
     // 3000×4000 사진, 1000×2000 캔버스: cover 1500×2000 → 보이는 영역 = 캔버스 전체
-    // 가이드 블록(setLineDash ~ 첫 restore) 이후 호출만 본다
+    // 가이드 블록(마지막 가이드 stroke 다음 restore까지) 이후 호출만 본다
     function handleCalls(calls: Call[]): Call[] {
       const n = calls.map((c) => c.name);
-      return calls.slice(n.indexOf("restore", n.indexOf("setLineDash")) + 1);
+      return calls.slice(n.indexOf("restore", n.lastIndexOf("stroke")) + 1);
     }
 
     function selectNone(): EditorState {
@@ -161,9 +243,9 @@ describe("renderWallpaper", () => {
       renderWallpaper(ctx, selectNone(), options());
 
       const strokes = calls.filter((c) => c.name === "strokeRect");
-      // 가이드 4 + 사진 테두리 1 + 핸들 4
-      expect(strokes).toHaveLength(9);
-      expect(strokes[4].args).toEqual([0, 0, 1000, 2000]);
+      // 사진 테두리 1 + 핸들 4
+      expect(strokes).toHaveLength(5);
+      expect(strokes[0].args).toEqual([0, 0, 1000, 2000]);
       const s = 1000 * 0.035;
       const corners = [
         [0, 0],
@@ -171,20 +253,20 @@ describe("renderWallpaper", () => {
         [0, 2000],
         [1000, 2000],
       ];
-      const handleRects = strokes.slice(5).map((c) => c.args);
+      const handleRects = strokes.slice(1).map((c) => c.args);
       for (const [x, y] of corners) {
         expect(handleRects).toContainEqual([x - s / 2, y - s / 2, s, s]);
       }
-      const fills = calls.filter((c) => c.name === "fillRect").slice(5).map((c) => c.args);
+      const fills = calls.filter((c) => c.name === "fillRect").slice(1).map((c) => c.args);
       expect(fills).toHaveLength(4);
       for (const [x, y] of corners) {
         expect(fills).toContainEqual([x - s / 2, y - s / 2, s, s]);
       }
 
-      const strokeStyles = styles.filter((x) => x.name === "strokeRect").slice(4);
+      const strokeStyles = styles.filter((x) => x.name === "strokeRect");
       expect(strokeStyles.every((x) => x.stroke === "#2997ff")).toBe(true);
       expect(strokeStyles[0].lineWidth).toBe(Math.max(1, 1000 * 0.004));
-      const fillStyles = styles.filter((x) => x.name === "fillRect").slice(5);
+      const fillStyles = styles.filter((x) => x.name === "fillRect").slice(1);
       expect(fillStyles.every((x) => x.fill === "#ffffff")).toBe(true);
     });
 
@@ -202,7 +284,7 @@ describe("renderWallpaper", () => {
       const st = selectNone();
       // 3000×4000, scale 0.5 → 750×1000, 가운데: x 125, y 500
       renderWallpaper(ctx, { ...st, photo: { ...st.photo!, scale: 0.5 } }, options());
-      expect(calls.filter((c) => c.name === "strokeRect")[4].args).toEqual([125, 500, 750, 1000]);
+      expect(calls.filter((c) => c.name === "strokeRect")[0].args).toEqual([125, 500, 750, 1000]);
     });
 
     it("내보내기(showGuides=false)에서는 그리지 않는다", () => {
@@ -215,9 +297,9 @@ describe("renderWallpaper", () => {
     it("텍스트가 선택되면 그리지 않는다", () => {
       const { ctx, names } = fakeCtx();
       renderWallpaper(ctx, state(), options());
-      // 가이드 4 + 선택 테두리 1
-      expect(names().filter((n) => n === "strokeRect")).toHaveLength(5);
-      expect(names().filter((n) => n === "fillRect")).toHaveLength(5);
+      // 선택 테두리 1
+      expect(names().filter((n) => n === "strokeRect")).toHaveLength(1);
+      expect(names().filter((n) => n === "fillRect")).toHaveLength(1);
     });
 
     it("state.photo나 options.photo가 없으면 그리지 않는다", () => {
@@ -227,8 +309,8 @@ describe("renderWallpaper", () => {
       ] as const) {
         const { ctx, names } = fakeCtx();
         renderWallpaper(ctx, st, opt);
-        expect(names().filter((n) => n === "strokeRect")).toHaveLength(4);
-        expect(names().filter((n) => n === "fillRect")).toHaveLength(5);
+        expect(names().filter((n) => n === "strokeRect")).toHaveLength(0);
+        expect(names().filter((n) => n === "fillRect")).toHaveLength(1);
       }
     });
   });

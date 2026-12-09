@@ -1,6 +1,13 @@
-import type { EditorState, FontId, NormRect, TextLayer } from "@/types/editor";
+import type { DeviceGuides, EditorState, FontId, NormRect, TextLayer } from "@/types/editor";
 import { getDevice } from "./devices";
-import { LINE_HEIGHT, measureTextBox, photoDrawRect, photoHandlePoints, visiblePhotoRect } from "./geometry";
+import {
+  LINE_HEIGHT,
+  measureTextBox,
+  photoDrawRect,
+  photoHandlePoints,
+  visiblePhotoRect,
+  type PxRect,
+} from "./geometry";
 
 export interface RenderOptions {
   width: number; // 캔버스 px
@@ -10,8 +17,8 @@ export interface RenderOptions {
   showGuides: boolean; // 미리보기 true, 내보내기 false
 }
 
-const GUIDE_FILL = "rgba(255,255,255,0.12)";
-const GUIDE_STROKE = "rgba(255,255,255,0.5)";
+const GLASS_FILL = "rgba(255,255,255,0.15)";
+const GLASS_STROKE = "rgba(255,255,255,0.45)";
 const SELECTION_COLOR = "#2997ff";
 
 // 미리보기·내보내기 공용 렌더 함수. 차이는 options.showGuides 뿐이다.
@@ -32,19 +39,8 @@ export function renderWallpaper(ctx: CanvasRenderingContext2D, state: EditorStat
 
   if (!options.showGuides) return;
 
-  const guides = getDevice(state.deviceId).guides;
   const lineWidth = Math.max(1, H * 0.0015);
-  ctx.save();
-  ctx.fillStyle = GUIDE_FILL;
-  ctx.strokeStyle = GUIDE_STROKE;
-  ctx.lineWidth = lineWidth;
-  ctx.setLineDash([lineWidth * 4, lineWidth * 3]);
-  for (const g of [guides.clock, guides.widgets, ...guides.bottomButtons]) {
-    const r = toPx(g, W, H);
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeRect(r.x, r.y, r.w, r.h);
-  }
-  ctx.restore();
+  drawGlassGuides(ctx, getDevice(state.deviceId).guides, W, H, lineWidth);
 
   // 사진 크기 핸들: 텍스트가 선택되지 않았을 때만 (선택 박스와 겹치지 않게)
   if (state.photo && options.photo && state.selectedTextId === null) {
@@ -75,8 +71,55 @@ export function renderWallpaper(ctx: CanvasRenderingContext2D, state: EditorStat
   }
 }
 
-function toPx(r: NormRect, W: number, H: number) {
+function toPx(r: NormRect, W: number, H: number): PxRect {
   return { x: r.x * W, y: r.y * H, w: r.w * W, h: r.h * H };
+}
+
+// iOS 잠금화면의 유리 요소처럼: 시계·위젯은 둥근 사각형, 하단 버튼은 원.
+// 모양대로 clip한 뒤 그 아래 지금까지 그린 캔버스를 흐리게 다시 그리고 반투명하게 덮는다.
+// ctx.filter를 지원하지 않는 브라우저에서는 흐림 없이 반투명 채우기만 보인다.
+function drawGlassGuides(ctx: CanvasRenderingContext2D, guides: DeviceGuides, W: number, H: number, lineWidth: number) {
+  const blur = H * 0.008;
+  const radius = W * 0.05;
+  ctx.save();
+  ctx.fillStyle = GLASS_FILL;
+  ctx.strokeStyle = GLASS_STROKE;
+  ctx.lineWidth = lineWidth;
+  for (const g of [guides.clock, guides.widgets]) {
+    const r = toPx(g, W, H);
+    drawGlass(ctx, r, blur, W, H, () => ctx.roundRect(r.x, r.y, r.w, r.h, radius));
+  }
+  for (const g of guides.bottomButtons) {
+    const r = toPx(g, W, H);
+    drawGlass(ctx, r, blur, W, H, () => ctx.arc(r.x + r.w / 2, r.y + r.h / 2, Math.min(r.w, r.h) / 2, 0, Math.PI * 2));
+  }
+  ctx.restore();
+}
+
+function drawGlass(
+  ctx: CanvasRenderingContext2D,
+  r: PxRect,
+  blur: number,
+  W: number,
+  H: number,
+  addPath: () => void,
+) {
+  ctx.beginPath();
+  addPath();
+  ctx.save();
+  ctx.clip();
+  // 가장자리까지 자연스럽게 흐려지도록 blur 2배만큼 넓힌 영역만 복사한다(전체 캔버스를 흐리면 느리다)
+  const pad = blur * 2;
+  const x = Math.max(0, r.x - pad);
+  const y = Math.max(0, r.y - pad);
+  const w = Math.min(W, r.x + r.w + pad) - x;
+  const h = Math.min(H, r.y + r.h + pad) - y;
+  ctx.filter = `blur(${blur}px)`;
+  ctx.drawImage(ctx.canvas, x, y, w, h, x, y, w, h);
+  ctx.filter = "none";
+  ctx.fill();
+  ctx.restore();
+  ctx.stroke();
 }
 
 function drawText(ctx: CanvasRenderingContext2D, t: TextLayer, fontFamily: string, W: number, H: number): void {
